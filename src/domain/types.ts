@@ -351,6 +351,7 @@ export interface UserSettings extends BaseRecord {
   theme: ThemeMode;
   units: Units;
   locale: string; // 'system' or BCP-47 tag used for date/number formats
+  language?: 'system' | 'en' | 'ja' | 'th'; // interface language (added in 1.1; optional for older data)
   weekStartsOn: 0 | 1;
   dashTheme: string; // shop item id
   notifications: {

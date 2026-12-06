@@ -5,7 +5,9 @@ import { AppEffects } from '@/components/layout/AppEffects';
 import { Celebrations, Toaster, UpdatePrompt } from '@/components/layout/Overlays';
 import { QuickLog } from '@/components/activity/ActivityForm';
 import { PageSkeleton } from '@/components/ui/primitives';
-import { useData } from '@/hooks/useData';
+import { useData, useSettings } from '@/hooks/useData';
+import { loadLang, resolveLang, type Lang } from '@/i18n';
+import { useState } from 'react';
 import { startScheduler } from '@/services/scheduler';
 import { syncProgress } from '@/services/engine';
 
@@ -54,10 +56,19 @@ function Shell() {
 export default function App() {
   // `null` = loaded and no profile yet; `undefined` = still loading.
   const profile = useData(async (r) => (await r.profile.get()) ?? null);
+  const settings = useSettings();
+  const want = resolveLang(settings.language ?? 'system');
+  const [lang, setLang] = useState<Lang | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadLang(want).then(() => alive && setLang(want)).catch(() => alive && setLang('en'));
+    return () => { alive = false; };
+  }, [want]);
   return (
     <AppEffects>
-      <HashRouter>
-        {profile === undefined ? (
+      {/* Remount on language change so every t() call re-renders. */}
+      <HashRouter key={lang ?? 'loading'}>
+        {profile === undefined || !lang ? (
           <div className="boot-splash" aria-label="Loading FoundyFit"><div className="boot-dot" /></div>
         ) : !profile?.onboardedAt ? (
           <Suspense fallback={<div className="boot-splash"><div className="boot-dot" /></div>}><Onboarding /></Suspense>

@@ -3,6 +3,7 @@ import { MotionConfig } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { useSettings } from '@/hooks/useData';
 import { setFormatLocale } from '@/lib/date';
+import { langLocale, resolveLang } from '@/i18n';
 
 /** Applies settings to the document and mirrors them to localStorage for flash-free boot. */
 export function AppEffects({ children }: { children: ReactNode }) {
@@ -28,15 +29,17 @@ export function AppEffects({ children }: { children: ReactNode }) {
     if (s.accessibility.highContrast) root.dataset.contrast = 'high'; else delete root.dataset.contrast;
     const size = s.accessibility.fontScale === 'sm' ? '15px' : s.accessibility.fontScale === 'lg' ? '18px' : '16px';
     root.style.fontSize = size;
-    setFormatLocale(s.locale);
-    root.lang = s.locale && s.locale !== 'system' ? s.locale : 'en';
+    const lang = resolveLang(s.language ?? 'system');
+    // "Match device" formats follow the chosen interface language (e.g. th-TH shows Buddhist-era years).
+    setFormatLocale(s.locale && s.locale !== 'system' ? s.locale : lang === 'en' ? undefined : langLocale(lang));
+    root.lang = lang;
     try {
       localStorage.setItem('foundyfit:dashTheme', s.dashTheme);
       localStorage.setItem('foundyfit:motion', s.accessibility.motion);
       localStorage.setItem('foundyfit:fontScale', size);
       localStorage.setItem('foundyfit:contrast', s.accessibility.highContrast ? 'high' : 'normal');
     } catch { /* ignore */ }
-  }, [s.dashTheme, s.accessibility.motion, s.accessibility.highContrast, s.accessibility.fontScale, s.locale]);
+  }, [s.dashTheme, s.accessibility.motion, s.accessibility.highContrast, s.accessibility.fontScale, s.locale, s.language]);
 
   const reduced = s.accessibility.motion === 'reduced' ? 'always' : s.accessibility.motion === 'full' ? 'never' : 'user';
   return <MotionConfig reducedMotion={reduced}>{children}</MotionConfig>;

@@ -198,7 +198,12 @@ export async function discardWorkout(id: string) {
   await repos.workouts.delete(id);
 }
 
-export async function finishWorkout(w: Workout): Promise<Workout> {
+export async function finishWorkout(w: Workout): Promise<Workout | null> {
+  // A session with no completed sets isn't a workout yet: don't log it or award XP.
+  if (!w.exercises.some((e) => e.sets.some((s) => s.completed))) {
+    ui().toast({ title: 'Tick at least one set to finish', body: 'Or discard the session if you changed your mind.', tone: 'warn', icon: 'Info' });
+    return null;
+  }
   const endedAt = now();
   const done: Workout = { ...w, status: 'completed', endedAt, updatedAt: endedAt };
   const minutes = Math.max(1, Math.round((endedAt - w.startedAt) / 60000));

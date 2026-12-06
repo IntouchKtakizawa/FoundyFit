@@ -149,8 +149,9 @@ export function ActiveSession({ workout }: { workout: Workout }) {
 
       <Modal open={finishOpen} onClose={() => setFinishOpen(false)} title="Finish workout?" size="sm" footer={
         <>
+          {doneSets === 0 && <Button variant="ghost" icon="Trash2" className="mr-auto text-danger" onClick={() => { setFinishOpen(false); setDiscardOpen(true); }}>Discard instead</Button>}
           <Button variant="secondary" onClick={() => setFinishOpen(false)}>Keep going</Button>
-          <Button variant="go" icon="Check" loading={busy} onClick={async () => {
+          <Button variant="go" icon="Check" loading={busy} disabled={doneSets === 0} onClick={async () => {
             setBusy(true);
             try { await flush(); await finishWorkout(latest.current); setFinishOpen(false); } finally { setBusy(false); }
           }}>Finish</Button>
@@ -161,7 +162,8 @@ export function ActiveSession({ workout }: { workout: Workout }) {
           <Stat label="Sets done" value={`${doneSets}`} />
           <Stat label="Exercises" value={`${w.exercises.length}`} />
         </div>
-        {doneSets < allSets.length && <p className="mt-3 text-sm text-muted">{allSets.length - doneSets} set(s) aren’t ticked. That’s fine. Only completed sets count toward your history.</p>}
+        {doneSets === 0 && <p className="mt-3 rounded-xl bg-brand-soft p-3 text-sm text-brand-strong">No sets are ticked yet. Tick the sets you completed to finish, or discard this session.</p>}
+        {doneSets > 0 && doneSets < allSets.length && <p className="mt-3 text-sm text-muted">{allSets.length - doneSets} set(s) aren’t ticked. That’s fine. Only completed sets count toward your history.</p>}
         <p className="mt-3 rounded-xl bg-go-soft p-3 text-sm text-go-ink">Nice work. Remember to rest, hydrate and give muscles time to recover between similar sessions.</p>
       </Modal>
 

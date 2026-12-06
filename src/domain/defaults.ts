@@ -14,6 +14,7 @@ export function defaultSettings(now = Date.now()): UserSettings {
     theme: 'system',
     units: 'metric',
     locale: 'system',
+    language: 'system',
     weekStartsOn: 1,
     dashTheme: 'theme-classic',
     notifications: {
