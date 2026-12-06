@@ -1,0 +1,133 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/bricolage-grotesque';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------------------------------------------------------------- tokens
+   Colours are RGB triplets so Tailwind can apply alpha. Brand palette:
+   Orange #F97316, Dark #141414, White, Green #22C55E, Purple #6366F1. */
+@layer base {
+  :root {
+    --bg: 250 248 245;
+    --surface: 255 255 255;
+    --elevated: 255 255 255;
+    --sunken: 243 240 235;
+    --border: 232 228 221;
+    --fg: 20 20 20;
+    --muted: 92 88 82;
+    --subtle: 138 133 125;
+    --shadow: 40 30 20;
+
+    --brand: 249 115 22;
+    --brand-strong: 194 65 12;
+    --brand-soft: 255 237 213;
+    --brand-fg: 255 255 255;
+    --go: 34 197 94;
+    --go-soft: 220 252 231;
+    --go-ink: 21 128 61;
+    --iris: 99 102 241;
+    --iris-soft: 224 231 255;
+    --iris-ink: 67 56 202;
+    --danger: 220 38 38;
+    --warn: 202 138 4;
+    color-scheme: light;
+  }
+  .dark {
+    --bg: 20 20 20;
+    --surface: 28 28 28;
+    --elevated: 36 36 36;
+    --sunken: 14 14 14;
+    --border: 48 48 46;
+    --fg: 255 255 255;
+    --muted: 184 180 172;
+    --subtle: 134 130 124;
+    --shadow: 0 0 0;
+
+    --brand-strong: 253 186 116;
+    --brand-soft: 67 33 10;
+    --go-soft: 16 52 30;
+    --go-ink: 134 239 172;
+    --iris-soft: 30 31 74;
+    --iris-ink: 165 180 252;
+    --danger: 248 113 113;
+    --warn: 250 204 21;
+    color-scheme: dark;
+  }
+  /* Dashboard themes from the shop recolour the brand accent. */
+  [data-dash='theme-ocean'] { --brand: 14 165 233; --brand-strong: 3 105 161; --brand-soft: 224 242 254; }
+  [data-dash='theme-forest'] { --brand: 22 163 74; --brand-strong: 21 128 61; --brand-soft: 220 252 231; }
+  [data-dash='theme-grape'] { --brand: 139 92 246; --brand-strong: 109 40 217; --brand-soft: 237 233 254; }
+  [data-dash='theme-sunset'] { --brand: 236 72 153; --brand-strong: 190 24 93; --brand-soft: 252 231 243; }
+  .dark[data-dash='theme-ocean'] { --brand-strong: 125 211 252; --brand-soft: 8 47 73; }
+  .dark[data-dash='theme-forest'] { --brand-strong: 134 239 172; --brand-soft: 20 46 28; }
+  .dark[data-dash='theme-grape'] { --brand-strong: 196 181 253; --brand-soft: 46 16 101; }
+  .dark[data-dash='theme-sunset'] { --brand-strong: 249 168 212; --brand-soft: 80 7 36; }
+
+  [data-contrast='high'] { --muted: 60 56 52; --subtle: 80 76 70; --border: 150 144 136; }
+  .dark[data-contrast='high'] { --muted: 225 222 216; --subtle: 200 196 190; --border: 120 118 112; }
+
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-bg text-fg font-sans antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, h3, .font-display { font-family: theme('fontFamily.display'); letter-spacing: -0.02em; }
+  :focus-visible { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; border-radius: 8px; }
+  ::selection { background: rgb(var(--brand) / 0.25); }
+  input[type='number']::-webkit-inner-spin-button, input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type='number'] { -moz-appearance: textfield; }
+
+  [data-motion='reduced'] *, [data-motion='reduced'] *::before, [data-motion='reduced'] *::after {
+    animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important;
+  }
+}
+
+@layer components {
+  .card { @apply rounded-2xl border border-border bg-surface shadow-card; }
+  .card-pad { @apply p-4 sm:p-5; }
+  .eyebrow { @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-subtle; }
+  .num { font-family: theme('fontFamily.display'); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .input {
+    @apply w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm text-fg placeholder:text-subtle
+      transition focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15 coarse:py-3;
+  }
+  .label { @apply mb-1.5 block text-xs font-semibold text-muted; }
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted transition hover:border-fg/20 hover:text-fg; }
+  .chip-on { @apply border-brand bg-brand-soft text-brand-strong hover:text-brand-strong; }
+  .scrollbar-none { scrollbar-width: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+  .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+  .safe-top { padding-top: env(safe-area-inset-top); }
+}
+
+/* Boot splash (before React mounts) */
+.boot-splash { position: fixed; inset: 0; display: grid; place-items: center; background: rgb(var(--bg)); }
+.boot-dot { width: 44px; height: 44px; border-radius: 9999px; background: #F97316; animation: boot 1s ease-in-out infinite alternate; }
+@keyframes boot { from { transform: scale(0.8); opacity: 0.6; } to { transform: scale(1); opacity: 1; } }
+
+/* Mascot animations (CSS so they cost nothing when idle) */
+@keyframes ff-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4%); } }
+@keyframes ff-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes ff-jump { 0%, 100% { transform: translateY(0) scale(1, 1); } 20% { transform: translateY(2%) scale(1.06, 0.94); } 50% { transform: translateY(-16%) scale(0.96, 1.05); } 80% { transform: translateY(1%) scale(1.04, 0.96); } }
+@keyframes ff-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.025, 0.975); } }
+@keyframes ff-lift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-22%); } }
+@keyframes ff-zzz { 0% { transform: translate(0, 0) scale(0.6); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(18%, -60%) scale(1.1); opacity: 0; } }
+@keyframes ff-wave { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-24deg); } }
+@keyframes ff-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes ff-confetti { 0% { transform: translateY(-10%) rotate(0); opacity: 1; } 100% { transform: translateY(120%) rotate(540deg); opacity: 0; } }
+@keyframes ff-twinkle { 0%, 100% { opacity: 0.3; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.1); } }
+.ff-bob { animation: ff-bob 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+.ff-blink { animation: ff-blink 4.5s infinite; transform-box: fill-box; transform-origin: center; }
+.ff-jump { animation: ff-jump 0.9s cubic-bezier(.3,.7,.4,1) infinite; transform-origin: 50% 100%; }
+.ff-breathe { animation: ff-breathe 3.6s ease-in-out infinite; transform-origin: 50% 100%; }
+.ff-lift { animation: ff-lift 1.2s ease-in-out infinite; transform-box: fill-box; }
+.ff-zzz { animation: ff-zzz 2.6s ease-out infinite; transform-box: fill-box; }
+.ff-wave { animation: ff-wave 1s ease-in-out infinite; transform-box: fill-box; transform-origin: 0% 100%; }
+.ff-sway { animation: ff-sway 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+.ff-twinkle { animation: ff-twinkle 2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) {
+  .ff-bob, .ff-blink, .ff-jump, .ff-breathe, .ff-lift, .ff-zzz, .ff-wave, .ff-sway, .ff-twinkle { animation: none !important; }
+}
