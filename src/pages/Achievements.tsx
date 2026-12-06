@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import type { Milestone, Rarity } from '@/domain/types';
 import { ACHIEVEMENTS, RARITY_META, type AchievementDef } from '@/domain/catalog/achievements';
@@ -209,8 +210,12 @@ function Milestones({ milestones }: { milestones: Milestone[] }) {
   const [editing, setEditing] = useState<Milestone | 'new' | null>(null);
   const [deleting, setDeleting] = useState<Milestone | null>(null);
   const sorted = [...milestones].sort((a, b) => Number(!!a.completedAt) - Number(!!b.completedAt) || b.updatedAt - a.updatedAt);
+  const loc = useLocation();
+  useEffect(() => {
+    if (loc.hash === '#milestones') setTimeout(() => document.getElementById('milestones')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+  }, [loc.hash]);
   return (
-    <Card className="card-pad">
+    <Card className="card-pad scroll-mt-20" id="milestones">
       <CardHeader title="Personal milestones" icon="Mountain" subtitle={`Your own goals, on your terms. Each one earns +${XP_RULES.milestone} XP when complete.`}
         action={<Button size="sm" variant="soft" icon="Plus" onClick={() => setEditing('new')}>New milestone</Button>} />
       {!sorted.length ? (

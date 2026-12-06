@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import type { ActivityCategory, Occurrence } from '@/domain/types';
 import { CATEGORIES } from '@/domain/catalog/activities';
 import { expandOccurrences } from '@/domain/recurrence';
@@ -12,7 +13,7 @@ import { applyFilters, type StatusFilter } from '@/components/calendar/Occurrenc
 import { useActivities, useSettings, useToday, useWellness } from '@/hooks/useData';
 import { useUi } from '@/store/ui';
 import {
-  addDays, addMonths, endOfMonth, endOfWeek, formatDate, monthKey, startOfMonth, startOfWeek, type DateKey,
+  addDays, addMonths, endOfMonth, endOfWeek, formatDate, isDateKey, monthKey, startOfMonth, startOfWeek, type DateKey,
 } from '@/lib/date';
 
 type View = 'month' | 'week' | 'day' | 'agenda';
@@ -25,7 +26,8 @@ export default function CalendarPage() {
   const ws = settings.weekStartsOn;
 
   const [view, setView] = useState<View>('month');
-  const [cursor, setCursor] = useState<DateKey>(today);
+  const [params] = useSearchParams();
+  const [cursor, setCursor] = useState<DateKey>(() => (isDateKey(params.get('date')) ? (params.get('date') as DateKey) : today));
   const [cats, setCats] = useState<ActivityCategory[]>([]);
   const [status, setStatus] = useState<StatusFilter>('all');
   const [showPast, setShowPast] = useState(false);
