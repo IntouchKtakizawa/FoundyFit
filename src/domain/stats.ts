@@ -197,7 +197,8 @@ export function buildStats(data: DataSnapshot, today: DateKey, weekStartsOn: 0 |
     weekendDays: new Set(activeCompleted.filter((c) => [0, 6].includes(weekday(c.date))).map((c) => c.date)).size,
     notesWritten: data.activities.filter((a) => a.notes?.trim()).length + data.wellness.filter((w) => w.notes?.trim()).length,
     balancedWeeks,
-    challengesCompleted: data.challenges.filter((c) => c.status === 'completed').length,
+    // Counted from the append-only ledger so deleting challenge history never moves progress backwards.
+    challengesCompleted: data.ledger.filter((e) => e.kind === 'challenge').length,
     milestonesCompleted: data.milestones.filter((m) => !!m.completedAt).length,
     totalXp,
     totalCoinsEarned,

@@ -10,6 +10,7 @@ import { activityXp, COIN_RULES, XP_RULES, levelFromXp } from '@/domain/xp';
 import { categoryMeta } from '@/domain/catalog/activities';
 import { SHOP_MAP, STARTER_ITEMS, isSeasonalAvailable } from '@/domain/catalog/shop';
 import type { ChallengeOffer } from '@/domain/challenges';
+import { CHALLENGE_TEMPLATES } from '@/domain/catalog/challenges';
 import { defaultMascot, defaultProfile, defaultSettings, stamp } from '@/domain/defaults';
 import { EXERCISES } from '@/domain/catalog/exercises';
 import { addDays, todayKey, toDateKey, type DateKey } from '@/lib/date';
@@ -292,7 +293,9 @@ export async function createCustomChallenge(input: { title: string; description?
 
 export async function updateChallenge(c: Challenge, patch: Partial<Pick<Challenge, 'target' | 'reminder' | 'title' | 'description' | 'endDate'>>) {
   if (c.status !== 'active') return;
-  await repos.challenges.put({ ...c, ...patch, target: Math.max(1, Math.round(patch.target ?? c.target)), updatedAt: now() });
+  const tpl = c.templateId ? CHALLENGE_TEMPLATES.find((t) => t.id === c.templateId) : undefined;
+  const target = Math.max(tpl?.minTarget ?? 1, Math.min(tpl?.maxTarget ?? 9999, Math.round(patch.target ?? c.target)));
+  await repos.challenges.put({ ...c, ...patch, target, updatedAt: now() });
   await syncProgress();
 }
 
