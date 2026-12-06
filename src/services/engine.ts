@@ -1,3 +1,4 @@
+import { t as tr } from '@/i18n';
 // Progress engine: after any change, evaluates derived rewards (first-time
 // activities, recovery days, challenges, achievements, season tiers, levels).
 // Every award uses a deterministic key, so running this twice is harmless.
@@ -39,7 +40,7 @@ async function runSync({ quiet }: { quiet?: boolean }) {
   // First time trying each kind of activity.
   for (const c of stats.activeCompleted) {
     const e = await repos.rewards.award({ key: `newcat:${c.category}`, kind: 'new_activity', label: `Tried something new: ${categoryMeta(c.category).label}`, xp: XP_RULES.newActivity, coins: COIN_RULES.newActivity, refId: c.category }, today);
-    if (e && !quiet) ui.toast({ title: `New activity unlocked: ${categoryMeta(c.category).label}`, body: e.xp ? `+${e.xp} XP` : 'Daily XP limit reached', tone: 'xp', icon: 'Sparkles' });
+    if (e && !quiet) ui.toast({ title: tr('New activity unlocked: {name}', { name: tr(categoryMeta(c.category).label) }), body: e.xp ? `+${e.xp} XP` : tr('Daily XP limit reached'), tone: 'xp', icon: 'Sparkles' });
   }
 
   // Recovery days recorded through check-ins.
@@ -54,8 +55,8 @@ async function runSync({ quiet }: { quiet?: boolean }) {
       await repos.challenges.put({ ...ch, status: 'completed', completedAt: Date.now(), updatedAt: Date.now() });
       const e = await repos.rewards.award({ key: `challenge:${ch.id}`, kind: 'challenge', label: `Challenge complete: ${ch.title}`, xp: ch.rewardXp, coins: ch.rewardCoins, refId: ch.id }, today);
       if (e) {
-        await notify(`n:challenge:${ch.id}`, 'challenge', 'Challenge complete!', `${ch.title} · +${e.xp} XP, +${e.coins} coins`, '/challenges');
-        if (!quiet) ui.celebrate({ kind: 'challenge', title: ch.title, subtitle: 'Challenge complete', icon: ch.icon, xp: e.xp, coins: e.coins });
+        await notify(`n:challenge:${ch.id}`, 'challenge', tr('Challenge complete!'), tr('{title} · +{xp} XP, +{coins} coins', { title: tr(ch.title), xp: e.xp, coins: e.coins }), '/challenges');
+        if (!quiet) ui.celebrate({ kind: 'challenge', title: tr(ch.title), subtitle: tr('Challenge complete'), icon: ch.icon, xp: e.xp, coins: e.coins });
       }
     } else if (ch.endDate < today) {
       await repos.challenges.put({ ...ch, status: 'ended', updatedAt: Date.now() });
@@ -75,8 +76,8 @@ async function runSync({ quiet }: { quiet?: boolean }) {
       if (!(await repos.achievements.unlock(a.id, Date.now()))) continue;
       changed = true;
       const e = await repos.rewards.award({ key: `achievement:${a.id}`, kind: 'achievement', label: `Achievement: ${a.name}`, xp: a.xp, coins: a.coins, refId: a.id }, today);
-      await notify(`n:achievement:${a.id}`, 'achievement', `Achievement unlocked: ${a.name}`, `${a.description} · +${e?.xp ?? 0} XP, +${e?.coins ?? 0} coins`, '/achievements');
-      if (!quiet) ui.celebrate({ kind: 'achievement', title: a.name, subtitle: a.description, icon: a.icon, xp: e?.xp, coins: e?.coins, rarity: a.rarity });
+      await notify(`n:achievement:${a.id}`, 'achievement', tr('Achievement unlocked: {name}', { name: tr(a.name) }), tr('{title} · +{xp} XP, +{coins} coins', { title: tr(a.description), xp: e?.xp ?? 0, coins: e?.coins ?? 0 }), '/achievements');
+      if (!quiet) ui.celebrate({ kind: 'achievement', title: tr(a.name), subtitle: tr(a.description), icon: a.icon, xp: e?.xp, coins: e?.coins, rarity: a.rarity });
     }
     if (!changed) break;
   }
@@ -89,8 +90,8 @@ async function runSync({ quiet }: { quiet?: boolean }) {
     if (seasonXp < tier.xp) break;
     const e = await repos.rewards.award({ key: `season:${month}:${tier.id}`, kind: 'season', label: `${seasonName(month)} · ${tier.name} tier`, xp: 0, coins: tier.coins, refId: month }, today);
     if (e) {
-      await notify(`n:season:${month}:${tier.id}`, 'reward', `${tier.name} season tier reached`, `${seasonName(month)} · +${e.coins} FoundyCoins`, '/rewards');
-      if (!quiet) ui.celebrate({ kind: 'season', title: `${tier.name} tier`, subtitle: seasonName(month), icon: 'Medal', coins: e.coins });
+      await notify(`n:season:${month}:${tier.id}`, 'reward', tr('{tier} season tier reached', { tier: tr(tier.name) }), `${tr(seasonName(month))} · +${e.coins} FoundyCoins`, '/rewards');
+      if (!quiet) ui.celebrate({ kind: 'season', title: tr('{tier} tier', { tier: tr(tier.name) }), subtitle: tr(seasonName(month)), icon: 'Medal', coins: e.coins });
     }
   }
 
@@ -102,8 +103,8 @@ async function runSync({ quiet }: { quiet?: boolean }) {
   if (level > last) {
     await db.meta.put({ key: 'lastLevel', value: level });
     const title = [...LEVEL_TITLES].reverse().find((t) => level >= t.level && t.level > last);
-    await notify(`n:level:${level}`, 'level', `Level ${level}!`, title ? `New title unlocked: ${title.name}` : 'Keep moving, keep smiling.', '/achievements');
-    if (!quiet) ui.celebrate({ kind: 'level', title: `Level ${level}`, subtitle: title ? `New title: ${title.name}` : 'You levelled up!', icon: 'TrendingUp' });
+    await notify(`n:level:${level}`, 'level', tr('Level {n}!', { n: level }), title ? tr('New title unlocked: {name}', { name: tr(title.name) }) : tr('Keep moving, keep smiling.'), '/achievements');
+    if (!quiet) ui.celebrate({ kind: 'level', title: tr('Level {n}', { n: level }), subtitle: title ? tr('New title: {name}', { name: tr(title.name) }) : tr('You levelled up!'), icon: 'TrendingUp' });
   } else if (!metaRow) {
     await db.meta.put({ key: 'lastLevel', value: level });
   }

@@ -2,7 +2,8 @@
 // server, so nothing can fire while the app is closed).
 import { repos } from '@/data';
 import { expandOccurrences } from '@/domain/recurrence';
-import { addDays, startOfWeek, timeToMinutes, todayKey, formatDate } from '@/lib/date';
+import { addDays, startOfWeek, timeToMinutes, todayKey, formatDate, formatTime } from '@/lib/date';
+import { t as tr } from '@/i18n';
 import { completedOccurrences } from '@/domain/stats';
 import { notify } from './notify';
 
@@ -20,7 +21,7 @@ export async function runScheduler(now = new Date()) {
     const start = timeToMinutes(o.activity.startTime);
     if (start === null) continue;
     if (mins >= start - lead && mins <= start) {
-      await notify(`n:remind:${o.key}`, 'activity', `Coming up: ${o.activity.name}`, `Starts at ${o.activity.startTime}. Have fun!`, '/calendar');
+      await notify(`n:remind:${o.key}`, 'activity', tr('Coming up: {name}', { name: o.activity.name }), tr('Starts at {time}. Have fun!', { time: formatTime(o.activity.startTime) }), '/calendar');
     }
   }
 
@@ -29,13 +30,13 @@ export async function runScheduler(now = new Date()) {
   const dailyAt = timeToMinutes(daily.time);
   if (daily.enabled && dailyAt !== null && mins >= dailyAt) {
     const doneToday = completedOccurrences(activities).some((c) => c.date === today);
-    if (!doneToday) await notify(`n:daily:${today}`, 'workout', 'Time to move?', 'A walk, a stretch or a rest day all count. You choose.', '/calendar');
+    if (!doneToday) await notify(`n:daily:${today}`, 'workout', tr('Time to move?'), tr('A walk, a stretch or a rest day all count. You choose.'), '/calendar');
   }
 
   // Challenge reminders on the last day.
   for (const c of await repos.challenges.list()) {
     if (c.status === 'active' && c.reminder && c.endDate === today && mins >= 17 * 60) {
-      await notify(`n:chal-last:${c.id}`, 'challenge', `Last day: ${c.title}`, 'No pressure. You can always adjust or leave a challenge.', '/challenges');
+      await notify(`n:chal-last:${c.id}`, 'challenge', tr('Last day: {title}', { title: tr(c.title) }), tr('No pressure. You can always adjust or leave a challenge.'), '/challenges');
     }
   }
 
@@ -43,7 +44,7 @@ export async function runScheduler(now = new Date()) {
   const thisWeek = startOfWeek(today, settings.weekStartsOn);
   const lastWeek = addDays(thisWeek, -7);
   if (settings.lastWeeklyReport !== thisWeek && completedOccurrences(activities).some((c) => c.date >= lastWeek && c.date < thisWeek)) {
-    const added = await notify(`n:report:${thisWeek}`, 'report', 'Your weekly report is ready', `See your week of ${formatDate(lastWeek, { month: 'short', day: 'numeric' })} in Reports.`, '/reports');
+    const added = await notify(`n:report:${thisWeek}`, 'report', tr('Your weekly report is ready'), tr('See your week of {date} in Reports.', { date: formatDate(lastWeek, { month: 'short', day: 'numeric' }) }), '/reports');
     if (added) await repos.settings.save({ ...settings, lastWeeklyReport: thisWeek, updatedAt: Date.now() });
   }
 
@@ -53,7 +54,7 @@ export async function runScheduler(now = new Date()) {
   let streak = 0;
   for (let d = today; recent.has(d) && !rests.has(d); d = addDays(d, -1)) streak++;
   if (streak >= 6) {
-    await notify(`n:recovery:${thisWeek}`, 'recovery', 'Recovery is training too', `You've been active ${streak} days in a row. Consider planning a rest day soon.`, '/calendar');
+    await notify(`n:recovery:${thisWeek}`, 'recovery', tr('Recovery is training too'), tr('You’ve been active {n} days in a row. Consider planning a rest day soon.', { n: streak }), '/calendar');
   }
 }
 

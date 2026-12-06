@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { t } from '@/i18n';
 import { addDays, eachDay, formatDate, startOfWeek, weekday, type DateKey } from '@/lib/date';
 import { cx } from '@/components/ui/primitives';
 
@@ -47,9 +48,9 @@ export function Heatmap({ from, to, values, max, color = 'rgb(var(--brand))', we
         ))}
       </div>
       <div className="mt-2 flex items-center gap-1 text-[10px] text-subtle">
-        Less
+        {t('Less')}
         {[0, 1, 2, 3, 4].map((l) => <span key={l} className="h-2.5 w-2.5 rounded-[3px]" style={{ background: l === 0 ? 'rgb(var(--sunken))' : color, opacity: l === 0 ? 1 : 0.25 + l * 0.1875 }} />)}
-        More
+        {t('More')}
       </div>
     </div>
   );

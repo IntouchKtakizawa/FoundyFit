@@ -1,3 +1,4 @@
+import { t as tr } from '@/i18n';
 // High-level user actions. Pages call these instead of writing to
 // repositories directly, so rewards, notifications and progress stay correct.
 import { repos } from '@/data';
@@ -31,7 +32,7 @@ export interface OnboardingInput {
 
 export async function completeOnboarding(input: OnboardingInput) {
   const t = now();
-  const base = defaultSettings(t);
+  const base = { ...defaultSettings(t), language: (await repos.settings.get()).language ?? 'system' };
   const settings: UserSettings = {
     ...base,
     ...input.settings,
@@ -42,7 +43,7 @@ export async function completeOnboarding(input: OnboardingInput) {
   await repos.mascot.save({ ...defaultMascot(t), ...input.mascot, name: input.mascot.name.trim() || 'Foundy' });
   for (const id of STARTER_ITEMS) await repos.rewards.grant(id, 'starter');
   await repos.rewards.award({ key: 'welcome', kind: 'welcome', label: 'Welcome to FoundyFit', xp: 0, coins: COIN_RULES.welcome }, todayKey());
-  await notify('n:welcome', 'reward', 'Welcome to FoundyFit!', `You received ${COIN_RULES.welcome} FoundyCoins to spend in the shop.`, '/rewards');
+  await notify('n:welcome', 'reward', tr('Welcome to FoundyFit!'), tr('You received {n} FoundyCoins to spend in the shop.', { n: COIN_RULES.welcome }), '/rewards');
   await syncProgress({ quiet: true });
 }
 
@@ -89,7 +90,7 @@ export async function completeOccurrence(activityId: string, date: DateKey) {
   if (!a) return;
   const today = todayKey();
   if (date > today) {
-    ui().toast({ title: 'That one is still in the future', body: 'You can complete it on the day.', tone: 'warn' });
+    ui().toast({ title: tr('That one is still in the future'), body: tr('You can complete it on the day.'), tone: 'warn' });
     return;
   }
   if (!a.completedOn.includes(date)) {
@@ -101,10 +102,10 @@ export async function completeOccurrence(activityId: string, date: DateKey) {
   ui().cheer('celebrate', 3500);
   if (entry) {
     ui().toast(entry.xp > 0
-      ? { title: `${a.name} done!`, body: `+${entry.xp} XP · +${entry.coins} coins`, tone: 'xp', icon: 'Sparkles' }
-      : { title: `${a.name} done!`, body: 'You hit today’s XP limit. Rest is part of the plan too.', tone: 'success', icon: 'Check' });
+      ? { title: tr('{name} done!', { name: a.name }), body: tr('+{xp} XP · +{coins} coins', { xp: entry.xp, coins: entry.coins }), tone: 'xp', icon: 'Sparkles' }
+      : { title: tr('{name} done!', { name: a.name }), body: tr('You hit today’s XP limit. Rest is part of the plan too.'), tone: 'success', icon: 'Check' });
   } else {
-    ui().toast({ title: `${a.name} marked complete`, tone: 'success', icon: 'Check' });
+    ui().toast({ title: tr('{name} marked complete', { name: a.name }), tone: 'success', icon: 'Check' });
   }
   await syncProgress();
 }
@@ -152,7 +153,7 @@ export async function saveCheckin(input: CheckinInput) {
   if (input.isRestDay) {
     await repos.rewards.award({ key: `recovery:${input.date}`, kind: 'recovery', label: 'Recovery day recorded', xp: XP_RULES.recovery, coins: COIN_RULES.recovery, refId: entry.id }, today);
   }
-  ui().toast(e ? { title: 'Check-in saved', body: e.xp ? `+${e.xp} XP · thanks for checking in` : 'Thanks for checking in', tone: 'xp', icon: 'HeartHandshake' } : { title: 'Check-in updated', tone: 'success', icon: 'Check' });
+  ui().toast(e ? { title: tr('Check-in saved'), body: e.xp ? tr('+{xp} XP · thanks for checking in', { xp: e.xp }) : tr('Thanks for checking in'), tone: 'xp', icon: 'HeartHandshake' } : { title: tr('Check-in updated'), tone: 'success', icon: 'Check' });
   await syncProgress();
   return entry;
 }
@@ -201,7 +202,7 @@ export async function discardWorkout(id: string) {
 export async function finishWorkout(w: Workout): Promise<Workout | null> {
   // A session with no completed sets isn't a workout yet: don't log it or award XP.
   if (!w.exercises.some((e) => e.sets.some((s) => s.completed))) {
-    ui().toast({ title: 'Tick at least one set to finish', body: 'Or discard the session if you changed your mind.', tone: 'warn', icon: 'Info' });
+    ui().toast({ title: tr('Tick at least one set to finish'), body: tr('Or discard the session if you changed your mind.'), tone: 'warn', icon: 'Info' });
     return null;
   }
   const endedAt = now();
@@ -218,8 +219,8 @@ export async function finishWorkout(w: Workout): Promise<Workout | null> {
   });
   done.activityId = activity.id;
   await repos.workouts.put(done);
-  await notify(`n:workout:${w.id}`, 'workout', 'Workout complete', `${w.name} · ${minutes} min. Remember to rest and refuel.`, '/workouts');
-  ui().celebrate({ kind: 'workout', title: 'Workout complete!', subtitle: `${w.name} · ${minutes} min`, icon: 'Dumbbell' });
+  await notify(`n:workout:${w.id}`, 'workout', tr('Workout complete'), tr('{name} · {min} min. Remember to rest and refuel.', { name: w.name === 'Workout' ? tr('Workout') : w.name, min: minutes }), '/workouts');
+  ui().celebrate({ kind: 'workout', title: tr('Workout complete!'), subtitle: `${w.name === 'Workout' ? tr('Workout') : w.name} · ${tr('{n} min', { n: minutes })}`, icon: 'Dumbbell' });
   await completeOccurrence(activity.id, activity.date);
   return done;
 }
@@ -279,7 +280,7 @@ export async function joinChallenge(offer: ChallengeOffer, target: number, remin
     rewardXp: offer.rewardXp, rewardCoins: offer.rewardCoins, reminder,
   });
   await repos.challenges.put(c);
-  ui().toast({ title: 'Challenge joined', body: t.title, tone: 'success', icon: 'Flag' });
+  ui().toast({ title: tr('Challenge joined'), body: tr(t.title), tone: 'success', icon: 'Flag' });
   await syncProgress();
   return c;
 }
@@ -324,7 +325,7 @@ export async function saveMilestone(m: Omit<Milestone, 'createdAt' | 'updatedAt'
   await repos.milestones.put(rec);
   if (justDone) {
     const e = await repos.rewards.award({ key: `milestone:${rec.id}`, kind: 'milestone', label: `Milestone: ${rec.title}`, xp: XP_RULES.milestone, coins: COIN_RULES.milestone, refId: rec.id }, todayKey());
-    if (e) ui().celebrate({ kind: 'milestone', title: rec.title, subtitle: 'Personal milestone reached', icon: 'Mountain', xp: e.xp, coins: e.coins });
+    if (e) ui().celebrate({ kind: 'milestone', title: rec.title, subtitle: tr('Personal milestone reached'), icon: 'Mountain', xp: e.xp, coins: e.coins });
   }
   await syncProgress();
   return rec;
@@ -340,13 +341,13 @@ export type BuyResult = { ok: true } | { ok: false; message: string };
 export async function buyItem(item: ShopItem): Promise<BuyResult> {
   const ledger = await repos.rewards.ledger();
   const level = levelFromXp(ledger.reduce((s, e) => s + e.xp, 0));
-  if (item.requiresLevel && level < item.requiresLevel) return { ok: false, message: `Reach level ${item.requiresLevel} to unlock this item.` };
-  if (!isSeasonalAvailable(item)) return { ok: false, message: `This seasonal item is available in ${item.seasonal}.` };
-  if (!SHOP_MAP[item.id]) return { ok: false, message: 'Unknown item.' };
+  if (item.requiresLevel && level < item.requiresLevel) return { ok: false, message: tr('Reach level {level} to unlock this item.', { level: item.requiresLevel }) };
+  if (!isSeasonalAvailable(item)) return { ok: false, message: tr('This seasonal item is available in {month}.', { month: tr(item.seasonal ?? '') }) };
+  if (!SHOP_MAP[item.id]) return { ok: false, message: tr('Unknown item.') };
   const res = await repos.rewards.buy(item.id, item.name, item.price, { addToInventory: true });
-  if (!res.ok) return { ok: false, message: res.reason === 'owned' ? 'You already own this.' : res.reason === 'insufficient' ? `You need ${item.price - res.balance} more FoundyCoins.` : 'That purchase is not valid.' };
-  await notify(`n:buy:${res.purchase.id}`, 'reward', `New item: ${item.name}`, `Spent ${item.price} FoundyCoins. Find it in your inventory.`, '/mascot');
-  ui().celebrate({ kind: 'purchase', title: item.name, subtitle: 'Added to your inventory', icon: 'ShoppingBag' });
+  if (!res.ok) return { ok: false, message: res.reason === 'owned' ? tr('You already own this.') : res.reason === 'insufficient' ? tr('You need {n} more FoundyCoins.', { n: item.price - res.balance }) : tr('That purchase is not valid.') };
+  await notify(`n:buy:${res.purchase.id}`, 'reward', tr('New item: {name}', { name: tr(item.name) }), tr('Spent {n} FoundyCoins. Find it in your inventory.', { n: item.price }), '/mascot');
+  ui().celebrate({ kind: 'purchase', title: tr(item.name), subtitle: tr('Added to your inventory'), icon: 'ShoppingBag' });
   await syncProgress({ quiet: true });
   return { ok: true };
 }
@@ -374,11 +375,11 @@ export async function savePersonalReward(r: Omit<Reward, 'createdAt' | 'updatedA
 }
 
 export async function redeemPersonalReward(r: Reward): Promise<BuyResult> {
-  if (r.status === 'redeemed') return { ok: false, message: 'Already redeemed.' };
+  if (r.status === 'redeemed') return { ok: false, message: tr('Already redeemed.') };
   const res = await repos.rewards.buy(`reward:${r.id}`, r.title, r.cost, { addToInventory: false });
-  if (!res.ok) return { ok: false, message: res.reason === 'insufficient' ? `You need ${r.cost - res.balance} more FoundyCoins.` : 'That reward could not be redeemed.' };
+  if (!res.ok) return { ok: false, message: res.reason === 'insufficient' ? tr('You need {n} more FoundyCoins.', { n: r.cost - res.balance }) : tr('That reward could not be redeemed.') };
   await repos.personalRewards.put({ ...r, status: 'redeemed', redeemedAt: now(), updatedAt: now() });
-  ui().celebrate({ kind: 'purchase', title: r.title, subtitle: 'Enjoy your reward. You earned it.', icon: 'Gift' });
+  ui().celebrate({ kind: 'purchase', title: r.title, subtitle: tr('Enjoy your reward. You earned it.'), icon: 'Gift' });
   return { ok: true };
 }
 
@@ -393,3 +394,27 @@ export async function markExported() {
 }
 
 export const dayKeyOf = (ms: number) => toDateKey(new Date(ms));
+
+// ---------------------------------------------------------------- Apple Health import
+/**
+ * Adds workouts read from an Apple Health export as completed activities.
+ * Ids are deterministic, so importing the same export twice adds nothing new.
+ * Imported sessions count toward achievements, challenges and reports, but
+ * don't earn per-activity XP (that rewards logging, not bulk history).
+ */
+export async function importHealthWorkouts(list: import('@/lib/appleHealth').HealthWorkout[]): Promise<{ added: number; skipped: number }> {
+  const existing = new Set((await repos.activities.list()).map((a) => a.id));
+  let added = 0;
+  const t = now();
+  for (const w of list) {
+    if (existing.has(w.id)) continue;
+    await repos.activities.put({
+      id: w.id, name: w.name, category: w.category, date: w.date, startTime: w.startTime, durationMin: w.durationMin, distanceKm: w.distanceKm,
+      notes: w.source ? `Apple Health · ${w.source}` : 'Apple Health', completedOn: [w.date], skippedOn: [],
+      createdAt: t, updatedAt: t, schemaVersion: SCHEMA_VERSION,
+    });
+    added++;
+  }
+  await syncProgress();
+  return { added, skipped: list.length - added };
+}

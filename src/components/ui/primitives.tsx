@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Icon } from './Icon';
@@ -152,7 +153,7 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function PageSkeleton() {
   return (
-    <div className="space-y-4" aria-busy="true" aria-label="Loading">
+    <div className="space-y-4" aria-busy="true" aria-label={t('Loading')}>
       <Skeleton className="h-8 w-48" />
       <div className="grid gap-4 md:grid-cols-3">
         <Skeleton className="h-36" />
@@ -184,10 +185,10 @@ export function Modal({ open, onClose, title, children, footer, size = 'md', des
       }
     };
     document.addEventListener('keydown', onKey);
-    const t = setTimeout(() => ref.current?.querySelector<HTMLElement>('[data-autofocus], input, select, textarea, button')?.focus(), 30);
+    const focusTimer = setTimeout(() => ref.current?.querySelector<HTMLElement>('[data-autofocus], input, select, textarea, button')?.focus(), 30);
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => { document.removeEventListener('keydown', onKey); clearTimeout(t); document.body.style.overflow = overflow; prev?.focus?.(); };
+    return () => { document.removeEventListener('keydown', onKey); clearTimeout(focusTimer); document.body.style.overflow = overflow; prev?.focus?.(); };
   }, [open, onClose]);
   const widths = { sm: 'sm:max-w-sm', md: 'sm:max-w-lg', lg: 'sm:max-w-2xl', xl: 'sm:max-w-4xl' };
   return (
@@ -208,7 +209,7 @@ export function Modal({ open, onClose, title, children, footer, size = 'md', des
                 <h2 id={titleId} className="text-lg font-bold">{title}</h2>
                 {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
               </div>
-              <Button variant="ghost" size="icon" icon="X" onClick={onClose} aria-label="Close" className="-mr-2 -mt-1" />
+              <Button variant="ghost" size="icon" icon="X" onClick={onClose} aria-label={t('Close')} className="-mr-2 -mt-1" />
             </div>
             <div className="flex-1 overflow-y-auto px-5 pb-5">{children}</div>
             {footer && <div className="safe-bottom flex flex-wrap justify-end gap-2 border-t border-border bg-surface/60 px-5 py-3">{footer}</div>}
@@ -230,14 +231,14 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, body, confirmLa
   return (
     <Modal open={open} onClose={onClose} title={title} size="sm" footer={
       <>
-        <Button variant="secondary" onClick={onClose}>Cancel</Button>
+        <Button variant="secondary" onClick={onClose}>{t('Cancel')}</Button>
         <Button variant={tone === 'danger' ? 'danger' : 'primary'} loading={busy} disabled={blocked} onClick={async () => { setBusy(true); try { await onConfirm(); onClose(); } finally { setBusy(false); } }}>{confirmLabel}</Button>
       </>
     }>
       <div className="text-sm text-muted">{body}</div>
       {requireText && (
         <div className="mt-4">
-          <label className="label" htmlFor="confirm-text">Type <span className="font-mono font-bold text-fg">{requireText}</span> to confirm</label>
+          <label className="label" htmlFor="confirm-text">{t('Type')}{' '}<span className="font-mono font-bold text-fg">{requireText}</span>{' '}{t('to confirm')}</label>
           <input id="confirm-text" ref={inputRef} className="input" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
         </div>
       )}

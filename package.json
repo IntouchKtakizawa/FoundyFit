@@ -1,7 +1,7 @@
 {
   "name": "foundyfit",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "FoundyFit — Get active. Level up. Together. A playful, privacy-first fitness and wellness app by DevFoundy.",
   "type": "module",
   "license": "MIT",

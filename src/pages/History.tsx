@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { t } from '@/i18n';
 import { Link } from 'react-router-dom';
 import type { Activity } from '@/domain/types';
 import { EXERCISES } from '@/domain/catalog/exercises';
@@ -78,52 +79,52 @@ export default function History() {
   return (
     <div>
       <PageHeader
-        eyebrow="Your story so far"
-        title="Activity History"
-        subtitle="Everything you've logged, unlocked and earned, newest first."
+        eyebrow={t('Your story so far')}
+        title={t('Activity History')}
+        subtitle={t("Everything you've logged, unlocked and earned, newest first.")}
       />
 
       <div className="card card-pad mb-5 space-y-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-end">
           <div className="relative flex-1">
-            <label htmlFor="history-search" className="label">Search</label>
+            <label htmlFor="history-search" className="label">{t('Search')}</label>
             <Icon name="Search" className="pointer-events-none absolute bottom-3 left-3 h-4 w-4 text-subtle" />
             <input
-              id="history-search" type="search" className="input pl-9" placeholder="Search activities, notes, achievements…"
+              id="history-search" type="search" className="input pl-9" placeholder={t('Search activities, notes, achievements…')}
               value={query} onChange={(e) => { setQuery(e.target.value); setLimit(PAGE); }}
             />
           </div>
           <div className="flex flex-wrap items-end gap-2">
             <div>
-              <label htmlFor="history-from" className="label">From</label>
+              <label htmlFor="history-from" className="label">{t('From')}</label>
               <input id="history-from" type="date" className="input w-auto" value={from} max={to || undefined} onChange={(e) => { setFrom(e.target.value); setPreset('custom'); setLimit(PAGE); }} />
             </div>
             <div>
-              <label htmlFor="history-to" className="label">To</label>
+              <label htmlFor="history-to" className="label">{t('To')}</label>
               <input id="history-to" type="date" className="input w-auto" value={to} min={from || undefined} onChange={(e) => { setTo(e.target.value); setPreset('custom'); setLimit(PAGE); }} />
             </div>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Date range presets">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('Date range presets')}>
           {PRESETS.map((p) => (
-            <button key={p.id} type="button" aria-pressed={preset === p.id} onClick={() => applyPreset(p.id)} className={cx('chip', preset === p.id && 'chip-on')}>{p.label}</button>
+            <button key={p.id} type="button" aria-pressed={preset === p.id} onClick={() => applyPreset(p.id)} className={cx('chip', preset === p.id && 'chip-on')}>{t(p.label)}</button>
           ))}
-          {preset === 'custom' && <span className="chip chip-on" aria-current="true">Custom range</span>}
+          {preset === 'custom' && <span className="chip chip-on" aria-current="true">{t('Custom range')}</span>}
         </div>
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by type">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('Filter by type')}>
           {(Object.keys(KIND_META) as EventKind[]).map((k) => {
             const on = kinds.includes(k);
             const m = KIND_META[k];
             return (
               <button key={k} type="button" aria-pressed={on} onClick={() => { setKinds(on ? kinds.filter((x) => x !== k) : [...kinds, k]); setLimit(PAGE); }} className={cx('chip', on && 'chip-on')}>
                 <Icon name={m.icon} className="h-3.5 w-3.5" style={on ? undefined : { color: m.color }} />
-                {m.label}
+                {t(m.label)}
                 <span className="num text-[10px] text-subtle">{counts[k] ?? 0}</span>
               </button>
             );
           })}
           {filtering && (
-            <Button size="sm" variant="ghost" icon="RotateCcw" onClick={() => { setQuery(''); setKinds([]); applyPreset('all'); }}>Reset</Button>
+            <Button size="sm" variant="ghost" icon="RotateCcw" onClick={() => { setQuery(''); setKinds([]); applyPreset('all'); }}>{t('Reset')}</Button>
           )}
         </div>
       </div>
@@ -131,23 +132,23 @@ export default function History() {
       {!events.length ? (
         <div className="card">
           <EmptyState
-            icon="History" title="Your timeline starts here"
-            body="Log an activity, finish a workout or check in, and it will show up in your history."
-            action={<Link to="/calendar"><Button variant="primary" icon="CalendarPlus">Open the calendar</Button></Link>}
+            icon="History" title={t('Your timeline starts here')}
+            body={t('Log an activity, finish a workout or check in, and it will show up in your history.')}
+            action={<Link to="/calendar"><Button variant="primary" icon="CalendarPlus">{t('Open the calendar')}</Button></Link>}
           />
         </div>
       ) : !filtered.length ? (
         <div className="card">
-          <EmptyState icon="Search" title="No matches" body="Try a different search, type or date range." action={<Button variant="secondary" onClick={() => { setQuery(''); setKinds([]); applyPreset('all'); }}>Clear filters</Button>} />
+          <EmptyState icon="Search" title={t('No matches')} body={t('Try a different search, type or date range.')} action={<Button variant="secondary" onClick={() => { setQuery(''); setKinds([]); applyPreset('all'); }}>{t('Clear filters')}</Button>} />
         </div>
       ) : (
         <>
-          <p className="mb-3 text-xs text-subtle" aria-live="polite">{filtered.length.toLocaleString()} event{filtered.length === 1 ? '' : 's'}</p>
+          <p className="mb-3 text-xs text-subtle" aria-live="polite">{filtered.length === 1 ? t('1 event') : t('{n} events', { n: filtered.length.toLocaleString() })}</p>
           <ol className="space-y-6">
             {groups.map((g) => (
               <li key={g.date}>
                 <h2 className="sticky top-14 z-10 -mx-1 mb-2 flex items-baseline gap-2 bg-bg/90 px-1 py-1.5 backdrop-blur">
-                  <span className="text-sm font-bold">{relativeDay(g.date, today)}</span>
+                  <span className="text-sm font-bold">{t(relativeDay(g.date, today))}</span>
                   <span className="text-xs font-normal text-subtle">{formatDate(g.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span>
                 </h2>
                 <ol className="relative space-y-2 border-l-2 border-border pl-5">
@@ -158,7 +159,7 @@ export default function History() {
           </ol>
           {filtered.length > limit && (
             <div className="mt-6 flex justify-center">
-              <Button variant="secondary" icon="ChevronRight" onClick={() => setLimit((l) => l + PAGE)}>Load more ({filtered.length - limit} left)</Button>
+              <Button variant="secondary" icon="ChevronRight" onClick={() => setLimit((l) => l + PAGE)}>{t('Load more ({n} left)', { n: filtered.length - limit })}</Button>
             </div>
           )}
         </>
@@ -166,7 +167,7 @@ export default function History() {
 
       <p className="mt-8 flex items-center gap-2 text-xs text-subtle">
         <Icon name="Users" className="h-3.5 w-3.5" />
-        This private timeline is the foundation for the family feed coming in FoundyFit 2.0. Nothing here is shared.
+        {t('This private timeline is the foundation for the family feed coming in FoundyFit 2.0. Nothing here is shared.')}
       </p>
 
       <ActivityForm open={!!editing} onClose={() => setEditing(null)} activity={editing?.activity} occurrenceDate={editing?.date} />
@@ -192,14 +193,14 @@ function EventRow({ e, onEdit }: { e: TimelineEvent; onEdit: (a: Activity, d: Da
             {e.badge && <Badge color={e.color}>{e.badge}</Badge>}
           </div>
           <p className="mt-0.5 break-words text-xs text-muted">{e.detail}</p>
-          <p className="mt-1 text-[11px] text-subtle">{KIND_META[e.kind].label.replace(/s$/, '')} · {formatTime(hhmm)}</p>
+          <p className="mt-1 text-[11px] text-subtle">{t(KIND_META[e.kind].one)} · {formatTime(hhmm)}</p>
         </div>
         {e.action?.type === 'editActivity' && (
-          <Button size="sm" variant="ghost" icon="Pencil" onClick={() => e.action?.type === 'editActivity' && onEdit(e.action.activity, e.action.date)} aria-label={`Edit ${e.title}`}>Edit</Button>
+          <Button size="sm" variant="ghost" icon="Pencil" onClick={() => e.action?.type === 'editActivity' && onEdit(e.action.activity, e.action.date)} aria-label={t('Edit {name}', { name: e.title })}>{t('Edit')}</Button>
         )}
         {e.action?.type === 'link' && (
-          <Link to={e.action.to} className="shrink-0 rounded-lg px-2 py-1.5 text-xs font-semibold text-brand hover:bg-sunken" aria-label={`${e.action.label}: ${e.title}`}>
-            {e.action.label.startsWith('Edit') ? 'Edit' : 'View'}
+          <Link to={e.action.to} className="shrink-0 rounded-lg px-2 py-1.5 text-xs font-semibold text-brand hover:bg-sunken" aria-label={`${t(e.action.label)}: ${e.title}`}>
+            {e.action.label.startsWith('Edit') ? t('Edit') : t('View')}
           </Link>
         )}
       </div>

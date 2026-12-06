@@ -2,6 +2,16 @@
 
 All notable changes to FoundyFit are documented here. FoundyFit follows [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] — 2026-12-06
+
+### Added
+- **Japanese and Thai.** The whole interface, every catalog (exercises, achievements, challenges, shop) and all notifications are translated. Choose the language during onboarding or in Settings → Language & units; dates and numbers follow it (Thai shows Buddhist-era years).
+- **Reminders when the app is closed.** "Add to my calendar app" exports planned activities as an .ics file with alarms (recurring plans included), so the phone or computer calendar delivers reminders even while FoundyFit is closed.
+- **Apple Health import.** Import workouts from the Health app's "Export All Health Data" file (export.zip or export.xml). Parsing is streamed and happens only on the device; re-importing never creates duplicates.
+
+### Changed
+- A workout can't be finished until at least one set is ticked; the finish dialog offers "Discard instead". Empty sessions are no longer logged or rewarded.
+
 ## [1.0.0] — 2026-12-06 — The Foundation Update
 
 First public release.

@@ -4,7 +4,7 @@
 
 FoundyFit is a playful, privacy-first fitness and wellness app by **DevFoundy**. It combines workout tracking, an interactive activity calendar, a private wellness journal and a gentle gamification layer (XP, levels, achievements, challenges, FoundyCoins and a customisable cartoon mascot), all in an installable Progressive Web App that works offline.
 
-**Version 1.0.0 — FoundyFit 1.0, The Foundation Update.**
+**Version 1.1.0 — The Foundation Update.** Available in English, Japanese and Thai.
 Live: https://intouchktakizawa.github.io/FoundyFit/
 
 > FoundyFit is not a medical device and does not provide medical advice or diagnoses. It rewards showing up, variety and rest, and never scores body measurements, food intake or missed workouts.
@@ -26,9 +26,11 @@ Live: https://intouchktakizawa.github.io/FoundyFit/
 | **Rewards** | FoundyCoins, a cosmetic shop (mascot outfits and accessories, backgrounds, celebrations, dashboard themes, profile frames, titles), inventory and equipping, purchase confirmation, personal rewards you define yourself. No real money, no loot boxes. |
 | **Mascot** | "Foundy", an original SVG character with idle, wave, silly, celebrate, exercise and sleep animations, seven colours and 7 accessory slots. Foundy reacts to activity, rest and wins, and never looks sad. |
 | **Reports** | 7 / 30 / 90 days, this year, all time or custom range; period comparison; activity by day/week/month; category breakdown; heatmap; sleep, energy and recovery trends; exercise history; challenge and achievement history; CSV and JSON export. |
-| **Notifications** | Local notification centre; optional browser notifications with category toggles, quiet hours and lead time; reminders for planned activities, daily movement, challenges, weekly reports and recovery. |
+| **Notifications** | Local notification centre; optional browser notifications with category toggles, quiet hours and lead time; reminders for planned activities, daily movement, challenges, weekly reports and recovery. **Add to my calendar app** exports plans as .ics with alarms so reminders arrive even when FoundyFit is closed. |
 | **History** | A searchable, filterable timeline of activities, workouts, check-ins, achievements, level-ups, purchases and challenges. |
 | **Settings** | Profile, theme, units, week start, date/number format, notifications, accessibility (motion, text size, contrast), dashboard, export/import/backup, reset with typed confirmation, privacy, devices and about. |
+| **Languages** | English, Japanese (日本語) and Thai (ไทย) for the entire interface and catalogs; dates and numbers follow the language. |
+| **Apple Health import** | Import workouts from the Health app's export (export.zip or export.xml), parsed on-device, de-duplicated on re-import. |
 | **PWA** | Installable on iPhone (Add to Home Screen) and desktop browsers, offline after first load, update prompt. |
 
 ## Getting started
@@ -149,11 +151,22 @@ invites/{code}                       familyId, expiresAt
 
 ## Apple Health & Apple Watch
 
-Direct HealthKit access requires a **native Apple app** with the HealthKit entitlement and the user's explicit permission. A web app or PWA cannot read Apple Health or Apple Watch data. FoundyFit 1.0 therefore does **not** integrate with them and does not pretend to. A future native companion could implement a `DeviceIntegration` provider that imports workouts into the same repositories. Manual logging remains fully functional on every device.
+Live HealthKit access requires a **native Apple app** with the HealthKit entitlement, which a web app or PWA can't have. FoundyFit therefore supports Apple Health through its **export file**: on iPhone, Health → profile → *Export All Health Data*, then *Settings → Devices & cloud → Import Apple Health export* in FoundyFit.
+
+- `src/lib/appleHealth.ts` streams `export.xml` (directly, or out of `export.zip` via `DecompressionStream`, including Zip64), so large exports never sit in memory.
+- Only `<Workout>` records are read; workout types map to FoundyFit categories, and distance comes from `totalDistance` or `WorkoutStatistics`.
+- Ids are derived from type + start time, so re-importing the same or a newer export never duplicates.
+- Imported workouts count toward stats, achievements and challenges, but don't earn per-activity XP.
+
+Automatic background sync would need a native companion app implementing the same repositories.
 
 ## Notifications
 
-Browser notifications are shown only after you allow them, and only while FoundyFit is open (as a tab or installed app). 1.0 has no push server, so nothing can be delivered while the app is fully closed. On iPhone, system notifications require adding FoundyFit to the Home Screen (iOS 16.4+).
+Browser notifications are shown only after you allow them, and only while FoundyFit is open (as a tab or installed app); there's no push server. For reminders while the app is closed, **Add to my calendar app** (Calendar page or Settings → Notifications) exports planned activities as an iCalendar file (`src/lib/ics.ts`) with `RRULE` recurrences, `EXDATE` skips and a `VALARM` at your reminder lead time. The device's calendar then delivers the alarms. On iPhone, in-app system notifications require adding FoundyFit to the Home Screen (iOS 16.4+).
+
+## Languages
+
+`src/i18n` uses English source strings as keys (`t('Log activity')`), so anything untranslated falls back to English. Dictionaries live in `src/i18n/locales/<lang>/<area>.ts` and are lazy-loaded per language. A test checks that every translation is non-empty, keeps the same `{placeholders}`, and that Japanese and Thai cover the same areas. In development, `window.__ffMissing` lists strings rendered without a translation.
 
 ## Future multiplayer roadmap (FoundyFit 2.0)
 

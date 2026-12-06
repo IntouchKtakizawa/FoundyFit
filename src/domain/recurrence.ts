@@ -1,5 +1,6 @@
 import type { Activity, Occurrence, Recurrence } from './types';
-import { addDays, addMonths, diffDays, startOfWeek, weekday, type DateKey } from '@/lib/date';
+import { addDays, addMonths, diffDays, formatDate, getFormatLocale, startOfWeek, weekday, type DateKey } from '@/lib/date';
+import { t } from '@/i18n';
 
 const MAX_ITERATIONS = 5000;
 
@@ -70,18 +71,19 @@ export function isOccurrenceOf(activity: Activity, date: DateKey): boolean {
 }
 
 export function describeRecurrence(rule?: Recurrence): string {
-  if (!rule) return 'Does not repeat';
+  if (!rule) return t('Does not repeat');
   const n = Math.max(1, rule.interval || 1);
-  const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   let base: string;
-  if (rule.freq === 'daily') base = n === 1 ? 'Every day' : `Every ${n} days`;
-  else if (rule.freq === 'monthly') base = n === 1 ? 'Every month' : `Every ${n} months`;
+  if (rule.freq === 'daily') base = n === 1 ? t('Every day') : t('Every {n} days', { n });
+  else if (rule.freq === 'monthly') base = n === 1 ? t('Every month') : t('Every {n} months', { n });
   else {
-    const wd = rule.byWeekday?.length ? rule.byWeekday.slice().sort().map((d) => names[d]).join(', ') : '';
-    base = (n === 1 ? 'Every week' : `Every ${n} weeks`) + (wd ? ` on ${wd}` : '');
+    const wd = rule.byWeekday?.length
+      ? rule.byWeekday.slice().sort().map((d) => new Intl.DateTimeFormat(getFormatLocale(), { weekday: 'short' }).format(new Date(2026, 10, 1 + d))).join(', ')
+      : '';
+    base = n === 1 ? (wd ? t('Every week on {days}', { days: wd }) : t('Every week')) : (wd ? t('Every {n} weeks on {days}', { n, days: wd }) : t('Every {n} weeks', { n }));
   }
-  if (rule.until) base += ` until ${rule.until}`;
-  else if (rule.count) base += `, ${rule.count} times`;
+  if (rule.until) base += t(', until {date}', { date: formatDate(rule.until, { month: 'short', day: 'numeric', year: 'numeric' }) });
+  else if (rule.count) base += t(', {n} times', { n: rule.count });
   return base;
 }
 

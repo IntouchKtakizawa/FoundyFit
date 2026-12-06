@@ -16,6 +16,8 @@ import { downloadText, exportActivitiesCsv, exportBackup, exportWellnessCsv, exp
 import { markExported } from '@/services/actions';
 import { APP_VERSION } from '@/lib/version';
 import { useUi } from '@/store/ui';
+import { t } from '@/i18n';
+import { exName, woName } from '@/components/workouts/utils';
 
 type RangeId = '7' | '30' | '90' | 'year' | 'all' | 'custom';
 
@@ -113,67 +115,67 @@ export default function Reports() {
   async function exportCsv(kind: 'activities' | 'wellness' | 'workouts') {
     const text = kind === 'activities' ? await exportActivitiesCsv(from, to) : kind === 'wellness' ? await exportWellnessCsv(from, to) : await exportWorkoutsCsv(from, to);
     downloadText(`foundyfit-${kind}-${from}-to-${to}.csv`, text, 'text/csv');
-    useUi.getState().toast({ title: 'CSV exported', body: `${kind} · ${from} to ${to}`, tone: 'success', icon: 'FileSpreadsheet' });
+    useUi.getState().toast({ title: t('CSV exported'), body: t('{kind} · {from} to {to}', { kind: t(kind === 'activities' ? 'Activities' : kind === 'wellness' ? 'Wellness' : 'Workouts'), from, to }), tone: 'success', icon: 'FileSpreadsheet' });
   }
   async function exportJson() {
     const b = await exportBackup(APP_VERSION);
     downloadText(`foundyfit-backup-${today}.json`, JSON.stringify(b, null, 2));
     await markExported();
-    useUi.getState().toast({ title: 'Backup exported', body: 'Full JSON backup of all your data.', tone: 'success', icon: 'FileJson' });
+    useUi.getState().toast({ title: t('Backup exported'), body: t('Full JSON backup of all your data.'), tone: 'success', icon: 'FileJson' });
   }
 
   return (
     <div>
       <PageHeader
-        title="Reports"
-        subtitle="Factual summaries of what you logged. No judgements, no predictions."
+        title={t('Reports')}
+        subtitle={t('Factual summaries of what you logged. No judgements, no predictions.')}
         actions={
           <>
-            <Button size="sm" icon="FileSpreadsheet" onClick={() => exportCsv('activities')}>Activities CSV</Button>
-            <Button size="sm" icon="FileSpreadsheet" onClick={() => exportCsv('wellness')}>Wellness CSV</Button>
-            <Button size="sm" icon="FileSpreadsheet" onClick={() => exportCsv('workouts')}>Workouts CSV</Button>
-            <Button size="sm" variant="soft" icon="FileJson" onClick={exportJson}>JSON backup</Button>
+            <Button size="sm" icon="FileSpreadsheet" onClick={() => exportCsv('activities')}>{t('Activities CSV')}</Button>
+            <Button size="sm" icon="FileSpreadsheet" onClick={() => exportCsv('wellness')}>{t('Wellness CSV')}</Button>
+            <Button size="sm" icon="FileSpreadsheet" onClick={() => exportCsv('workouts')}>{t('Workouts CSV')}</Button>
+            <Button size="sm" variant="soft" icon="FileJson" onClick={exportJson}>{t('JSON backup')}</Button>
           </>
         }
       />
 
       <div className="mb-5 flex flex-wrap items-end gap-3">
-        <Segmented label="Date range" value={range} onChange={setRange} size="sm" options={[
-          { value: '7', label: '7 days' }, { value: '30', label: '30 days' }, { value: '90', label: '90 days' }, { value: 'year', label: 'This year' }, { value: 'all', label: 'All time' }, { value: 'custom', label: 'Custom' },
+        <Segmented label={t('Date range')} value={range} onChange={setRange} size="sm" options={[
+          { value: '7', label: t('7 days') }, { value: '30', label: t('30 days') }, { value: '90', label: t('90 days') }, { value: 'year', label: t('This year') }, { value: 'all', label: t('All time') }, { value: 'custom', label: t('Custom') },
         ]} />
         {range === 'custom' && (
           <div className="flex items-center gap-2 text-sm">
-            <input type="date" className="input w-auto" value={cFrom} max={today} onChange={(e) => e.target.value && setCFrom(e.target.value)} aria-label="From date" />
-            <span className="text-subtle">to</span>
-            <input type="date" className="input w-auto" value={cTo} max={today} onChange={(e) => e.target.value && setCTo(e.target.value)} aria-label="To date" />
+            <input type="date" className="input w-auto" value={cFrom} max={today} onChange={(e) => e.target.value && setCFrom(e.target.value)} aria-label={t('From date')} />
+            <span className="text-subtle">{t('to')}</span>
+            <input type="date" className="input w-auto" value={cTo} max={today} onChange={(e) => e.target.value && setCTo(e.target.value)} aria-label={t('To date')} />
           </div>
         )}
-        <p className="text-xs text-subtle">{formatDate(from, { month: 'short', day: 'numeric', year: 'numeric' })} – {formatDate(to, { month: 'short', day: 'numeric', year: 'numeric' })} · compared with the {span} days before</p>
+        <p className="text-xs text-subtle">{formatDate(from, { month: 'short', day: 'numeric', year: 'numeric' })} – {formatDate(to, { month: 'short', day: 'numeric', year: 'numeric' })} · {t('compared with the {n} days before', { n: span })}</p>
       </div>
 
       {!r ? <div className="h-64" /> : (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <StatCard label="Sessions" value={r.cur.sessions} prev={r.prev.sessions} icon="Activity" />
-            <StatCard label="Active time" value={r.cur.minutes} prev={r.prev.minutes} icon="Timer" format={formatDuration} />
-            <StatCard label="Active days" value={r.cur.days} prev={r.prev.days} icon="CalendarCheck" />
-            <StatCard label={`Distance (${distanceUnit(units)})`} value={displayDistance(r.cur.distance, units) ?? 0} prev={displayDistance(r.prev.distance, units) ?? 0} icon="Route" />
-            <StatCard label="Workouts logged" value={r.cur.workouts} prev={r.prev.workouts} icon="Dumbbell" />
-            <StatCard label="Check-ins" value={r.cur.checkins} prev={r.prev.checkins} icon="HeartHandshake" />
-            <StatCard label="Rest days" value={r.cur.rest} prev={r.prev.rest} icon="BedDouble" />
-            <StatCard label="XP earned" value={r.cur.xp} prev={r.prev.xp} icon="Sparkles" />
+            <StatCard label={t('Sessions')} value={r.cur.sessions} prev={r.prev.sessions} icon="Activity" />
+            <StatCard label={t('Active time')} value={r.cur.minutes} prev={r.prev.minutes} icon="Timer" format={formatDuration} />
+            <StatCard label={t('Active days')} value={r.cur.days} prev={r.prev.days} icon="CalendarCheck" />
+            <StatCard label={t('Distance ({unit})', { unit: distanceUnit(units) })} value={displayDistance(r.cur.distance, units) ?? 0} prev={displayDistance(r.prev.distance, units) ?? 0} icon="Route" />
+            <StatCard label={t('Workouts logged')} value={r.cur.workouts} prev={r.prev.workouts} icon="Dumbbell" />
+            <StatCard label={t('Check-ins')} value={r.cur.checkins} prev={r.prev.checkins} icon="HeartHandshake" />
+            <StatCard label={t('Rest days')} value={r.cur.rest} prev={r.prev.rest} icon="BedDouble" />
+            <StatCard label={t('XP earned')} value={r.cur.xp} prev={r.prev.xp} icon="Sparkles" />
           </div>
 
           <Card className="card-pad">
-            <CardHeader title={r.bucket === 'day' ? 'Daily activity' : r.bucket === 'week' ? 'Weekly activity' : 'Monthly activity'} icon="BarChart3" subtitle="Active minutes by activity type" />
-            {!r.usedCats.length ? <EmptyState icon="BarChart3" title="No activity in this range" body="Try a longer range, or log an activity." /> : (
+            <CardHeader title={r.bucket === 'day' ? t('Daily activity') : r.bucket === 'week' ? t('Weekly activity') : t('Monthly activity')} icon="BarChart3" subtitle={t('Active minutes by activity type')} />
+            {!r.usedCats.length ? <EmptyState icon="BarChart3" title={t('No activity in this range')} body={t('Try a longer range, or log an activity.')} /> : (
               <div className="h-64">
                 <ResponsiveContainer>
                   <BarChart data={r.series} margin={{ left: -18, right: 4, top: 4 }}>
                     <CartesianGrid vertical={false} stroke={CHART.grid} strokeDasharray="3 3" />
                     <XAxis dataKey="label" tick={CHART.tick} tickLine={false} axisLine={false} minTickGap={16} />
                     <YAxis tick={CHART.tick} tickLine={false} axisLine={false} allowDecimals={false} />
-                    <Tooltip {...CHART.tooltip} formatter={(v: number, n: string) => [formatDuration(v), categoryMeta(n as never).label]} />
+                    <Tooltip {...CHART.tooltip} formatter={(v: number, n: string) => [formatDuration(v), t(categoryMeta(n as never).label)]} />
                     {r.usedCats.map((c, i) => <Bar key={c.id} dataKey={c.id} stackId="a" fill={c.color} radius={i === r.usedCats.length - 1 ? [4, 4, 0, 0] : 0} maxBarSize={36} />)}
                   </BarChart>
                 </ResponsiveContainer>
@@ -183,12 +185,12 @@ export default function Reports() {
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Card className="card-pad">
-              <CardHeader title="Activity types" icon="Shuffle" />
-              {!r.byCat.length ? <EmptyState icon="Shuffle" title="Nothing logged yet" /> : (
+              <CardHeader title={t('Activity types')} icon="Shuffle" />
+              {!r.byCat.length ? <EmptyState icon="Shuffle" title={t('Nothing logged yet')} /> : (
                 <ul className="space-y-3">
                   {r.byCat.map((c) => (
                     <li key={c.id}>
-                      <div className="mb-1 flex items-center justify-between text-sm"><span className="flex items-center gap-2 font-semibold"><Icon name={c.icon} className="h-4 w-4" style={{ color: c.color }} />{c.label}</span><span className="text-xs text-subtle">{c.count} · {formatDuration(c.minutes)}</span></div>
+                      <div className="mb-1 flex items-center justify-between text-sm"><span className="flex items-center gap-2 font-semibold"><Icon name={c.icon} className="h-4 w-4" style={{ color: c.color }} />{t(c.label)}</span><span className="text-xs text-subtle">{c.count} · {formatDuration(c.minutes)}</span></div>
                       <div className="h-2 overflow-hidden rounded-full bg-sunken"><div className="h-full rounded-full" style={{ width: `${(c.count / r.byCat[0].count) * 100}%`, background: c.color }} /></div>
                     </li>
                   ))}
@@ -196,29 +198,29 @@ export default function Reports() {
               )}
             </Card>
             <Card className="card-pad">
-              <CardHeader title="Activity heatmap" icon="CalendarDays" subtitle="Active minutes per day" />
-              <Heatmap from={span > 371 ? addDays(to, -370) : from} to={to} values={r.heat} weekStartsOn={settings.weekStartsOn} label="Active minutes heatmap" format={(v) => (v ? formatDuration(v) : 'No activity')} />
+              <CardHeader title={t('Activity heatmap')} icon="CalendarDays" subtitle={t('Active minutes per day')} />
+              <Heatmap from={span > 371 ? addDays(to, -370) : from} to={to} values={r.heat} weekStartsOn={settings.weekStartsOn} label={t('Active minutes heatmap')} format={(v) => (v ? formatDuration(v) : t('No activity'))} />
             </Card>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Card className="card-pad">
-              <CardHeader title="Sleep trend" icon="Moon" subtitle="Hours you logged" />
-              {!r.wellness.some((w) => w.sleepHours) ? <EmptyState icon="Moon" title="No sleep logged in this range" /> : (
+              <CardHeader title={t('Sleep trend')} icon="Moon" subtitle={t('Hours you logged')} />
+              {!r.wellness.some((w) => w.sleepHours) ? <EmptyState icon="Moon" title={t('No sleep logged in this range')} /> : (
                 <div className="h-52"><ResponsiveContainer>
                   <LineChart data={r.wellness.filter((w) => w.sleepHours).map((w) => ({ label: formatDate(w.date, { month: 'short', day: 'numeric' }), hours: w.sleepHours, quality: w.sleepQuality }))} margin={{ left: -18, right: 8 }}>
                     <CartesianGrid vertical={false} stroke={CHART.grid} strokeDasharray="3 3" />
                     <XAxis dataKey="label" tick={CHART.tick} tickLine={false} axisLine={false} minTickGap={16} />
                     <YAxis tick={CHART.tick} tickLine={false} axisLine={false} domain={[0, 'auto']} />
                     <Tooltip {...CHART.tooltip} />
-                    <Line type="monotone" dataKey="hours" name="Sleep (h)" stroke={CHART.iris} strokeWidth={2.5} dot={false} />
+                    <Line type="monotone" dataKey="hours" name={t('Sleep (h)')} stroke={CHART.iris} strokeWidth={2.5} dot={false} />
                   </LineChart>
                 </ResponsiveContainer></div>
               )}
             </Card>
             <Card className="card-pad">
-              <CardHeader title="Energy & recovery" icon="BatteryMedium" subtitle="Energy and soreness you reported (1–5)" />
-              {!r.wellness.some((w) => w.energy || w.soreness) ? <EmptyState icon="BatteryMedium" title="No check-ins in this range" /> : (
+              <CardHeader title={t('Energy & recovery')} icon="BatteryMedium" subtitle={t('Energy and soreness you reported (1–5)')} />
+              {!r.wellness.some((w) => w.energy || w.soreness) ? <EmptyState icon="BatteryMedium" title={t('No check-ins in this range')} /> : (
                 <div className="h-52"><ResponsiveContainer>
                   <LineChart data={r.wellness.map((w) => ({ label: formatDate(w.date, { month: 'short', day: 'numeric' }), energy: w.energy, soreness: w.soreness, mood: w.mood }))} margin={{ left: -24, right: 8 }}>
                     <CartesianGrid vertical={false} stroke={CHART.grid} strokeDasharray="3 3" />
@@ -226,33 +228,33 @@ export default function Reports() {
                     <YAxis tick={CHART.tick} tickLine={false} axisLine={false} domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} />
                     <Tooltip {...CHART.tooltip} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Line connectNulls type="monotone" dataKey="energy" name="Energy" stroke={CHART.brand} strokeWidth={2.5} dot={false} />
-                    <Line connectNulls type="monotone" dataKey="mood" name="Mood" stroke={CHART.go} strokeWidth={2} dot={false} />
-                    <Line connectNulls type="monotone" dataKey="soreness" name="Soreness" stroke={CHART.iris} strokeWidth={2} strokeDasharray="4 3" dot={false} />
+                    <Line connectNulls type="monotone" dataKey="energy" name={t('Energy')} stroke={CHART.brand} strokeWidth={2.5} dot={false} />
+                    <Line connectNulls type="monotone" dataKey="mood" name={t('Mood')} stroke={CHART.go} strokeWidth={2} dot={false} />
+                    <Line connectNulls type="monotone" dataKey="soreness" name={t('Soreness')} stroke={CHART.iris} strokeWidth={2} strokeDasharray="4 3" dot={false} />
                   </LineChart>
                 </ResponsiveContainer></div>
               )}
-              <p className="mt-2 text-xs text-subtle">Recovery: {r.cur.rest} rest day{r.cur.rest === 1 ? '' : 's'} recorded in this range.</p>
+              <p className="mt-2 text-xs text-subtle">{r.cur.rest === 1 ? t('Recovery: 1 rest day recorded in this range.') : t('Recovery: {n} rest days recorded in this range.', { n: r.cur.rest })}</p>
             </Card>
           </div>
 
           <Card className="card-pad">
-            <CardHeader title="Exercise performance history" icon="TrendingUp" subtitle="What you logged per session. Progress at your own pace." action={exerciseOptions.length > 0 && (
-              <Select label={<span className="sr-only">Exercise</span>} value={ex?.id ?? ''} onChange={(e) => setExerciseId(e.target.value)} className="w-52">
-                {exerciseOptions.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+            <CardHeader title={t('Exercise performance history')} icon="TrendingUp" subtitle={t('What you logged per session. Progress at your own pace.')} action={exerciseOptions.length > 0 && (
+              <Select label={<span className="sr-only">{t('Exercise')}</span>} value={ex?.id ?? ''} onChange={(e) => setExerciseId(e.target.value)} className="w-52">
+                {exerciseOptions.map((e) => <option key={e.id} value={e.id}>{exName(e)}</option>)}
               </Select>
             )} />
-            {!ex ? <EmptyState icon="Dumbbell" title="No logged exercises yet" body="Finish a workout in Workouts to see per-exercise history." /> : (
+            {!ex ? <EmptyState icon="Dumbbell" title={t('No logged exercises yet')} body={t('Finish a workout in Workouts to see per-exercise history.')} /> : (
               <div className="h-56"><ResponsiveContainer>
                 <LineChart data={exSeries} margin={{ left: -12, right: 8 }}>
                   <CartesianGrid vertical={false} stroke={CHART.grid} strokeDasharray="3 3" />
                   <XAxis dataKey="label" tick={CHART.tick} tickLine={false} axisLine={false} minTickGap={16} />
                   <YAxis tick={CHART.tick} tickLine={false} axisLine={false} />
                   <Tooltip {...CHART.tooltip} />
-                  {ex.tracking === 'weight_reps' && <Line type="monotone" dataKey="topWeight" name={`Heaviest set (${weightUnit(units)})`} stroke={CHART.brand} strokeWidth={2.5} />}
-                  {(ex.tracking === 'reps' || ex.tracking === 'weight_reps') && <Line type="monotone" dataKey="reps" name="Total reps" stroke={CHART.iris} strokeWidth={2} />}
-                  {ex.tracking === 'duration' && <Line type="monotone" dataKey="minutes" name="Minutes" stroke={CHART.go} strokeWidth={2.5} />}
-                  {ex.tracking === 'distance_duration' && <Line type="monotone" dataKey="distance" name={`Distance (${distanceUnit(units)})`} stroke={CHART.go} strokeWidth={2.5} />}
+                  {ex.tracking === 'weight_reps' && <Line type="monotone" dataKey="topWeight" name={t('Heaviest set ({unit})', { unit: weightUnit(units) })} stroke={CHART.brand} strokeWidth={2.5} />}
+                  {(ex.tracking === 'reps' || ex.tracking === 'weight_reps') && <Line type="monotone" dataKey="reps" name={t('Total reps')} stroke={CHART.iris} strokeWidth={2} />}
+                  {ex.tracking === 'duration' && <Line type="monotone" dataKey="minutes" name={t('Minutes')} stroke={CHART.go} strokeWidth={2.5} />}
+                  {ex.tracking === 'distance_duration' && <Line type="monotone" dataKey="distance" name={t('Distance ({unit})', { unit: distanceUnit(units) })} stroke={CHART.go} strokeWidth={2.5} />}
                 </LineChart>
               </ResponsiveContainer></div>
             )}
@@ -260,34 +262,34 @@ export default function Reports() {
 
           <div className="grid gap-4 lg:grid-cols-3">
             <Card className="card-pad">
-              <CardHeader title="Workout history" icon="Dumbbell" subtitle={`${r.workouts.length} in range`} />
-              {!r.workouts.length ? <EmptyState icon="Dumbbell" title="No workouts in range" /> : (
+              <CardHeader title={t('Workout history')} icon="Dumbbell" subtitle={t('{n} in range', { n: r.workouts.length })} />
+              {!r.workouts.length ? <EmptyState icon="Dumbbell" title={t('No workouts in range')} /> : (
                 <ul className="max-h-72 space-y-1 overflow-y-auto">
                   {r.workouts.map((w) => (
                     <li key={w.id} className="rounded-xl p-2 hover:bg-sunken">
-                      <p className="text-sm font-semibold">{w.name}</p>
-                      <p className="text-xs text-subtle">{formatDate(w.date)} · {formatDuration(Math.round(((w.endedAt ?? w.startedAt) - w.startedAt) / 60000))} · {w.exercises.reduce((s, e) => s + e.sets.filter((x) => x.completed).length, 0)} sets</p>
+                      <p className="text-sm font-semibold">{woName(w)}</p>
+                      <p className="text-xs text-subtle">{formatDate(w.date)} · {formatDuration(Math.round(((w.endedAt ?? w.startedAt) - w.startedAt) / 60000))} · {t('{n} sets', { n: w.exercises.reduce((s, e) => s + e.sets.filter((x) => x.completed).length, 0) })}</p>
                     </li>
                   ))}
                 </ul>
               )}
             </Card>
             <Card className="card-pad">
-              <CardHeader title="Challenges completed" icon="Flag" subtitle={`${r.challenges.length} in range`} />
-              {!r.challenges.length ? <EmptyState icon="Flag" title="None in this range" /> : (
+              <CardHeader title={t('Challenges completed')} icon="Flag" subtitle={t('{n} in range', { n: r.challenges.length })} />
+              {!r.challenges.length ? <EmptyState icon="Flag" title={t('None in this range')} /> : (
                 <ul className="max-h-72 space-y-1 overflow-y-auto">
-                  {r.challenges.map((c) => <li key={c.id} className="flex items-center gap-2 rounded-xl p-2 text-sm"><Icon name={c.icon} className="h-4 w-4 text-go" /><span className="flex-1 truncate font-semibold">{c.title}</span><Badge>{c.period}</Badge></li>)}
+                  {r.challenges.map((c) => <li key={c.id} className="flex items-center gap-2 rounded-xl p-2 text-sm"><Icon name={c.icon} className="h-4 w-4 text-go" /><span className="flex-1 truncate font-semibold">{t(c.title)}</span><Badge>{t(c.period)}</Badge></li>)}
                 </ul>
               )}
             </Card>
             <Card className="card-pad">
-              <CardHeader title="Achievements unlocked" icon="Award" subtitle={`${r.unlocks.length} in range`} />
-              {!r.unlocks.length ? <EmptyState icon="Award" title="None in this range" /> : (
+              <CardHeader title={t('Achievements unlocked')} icon="Award" subtitle={t('{n} in range', { n: r.unlocks.length })} />
+              {!r.unlocks.length ? <EmptyState icon="Award" title={t('None in this range')} /> : (
                 <ul className="max-h-72 space-y-1 overflow-y-auto">
                   {r.unlocks.map((u) => { const a = ACHIEVEMENT_MAP[u.id]; if (!a) return null; return (
                     <li key={u.id} className="flex items-center gap-2 rounded-xl p-2 text-sm">
                       <span className="grid h-7 w-7 place-items-center rounded-full text-white" style={{ background: RARITY_META[a.rarity].color }}><Icon name={a.icon} className="h-3.5 w-3.5" /></span>
-                      <span className="flex-1 truncate font-semibold">{a.name}</span>
+                      <span className="flex-1 truncate font-semibold">{t(a.name)}</span>
                       <span className="text-xs text-subtle">{formatDate(toDateKey(new Date(u.unlockedAt)), { month: 'short', day: 'numeric' })}</span>
                     </li>
                   ); })}
@@ -295,7 +297,7 @@ export default function Reports() {
               )}
             </Card>
           </div>
-          <p className="text-center text-xs text-subtle">Reports describe only what you entered. FoundyFit does not diagnose, predict health outcomes or give medical advice.</p>
+          <p className="text-center text-xs text-subtle">{t('Reports describe only what you entered. FoundyFit does not diagnose, predict health outcomes or give medical advice.')}</p>
         </div>
       )}
     </div>
@@ -308,7 +310,7 @@ function StatCard({ label, value, prev, icon, format = (v: number) => v.toLocale
     <Card className="p-4">
       <div className="flex items-center justify-between"><p className="text-xs font-semibold text-muted">{label}</p><Icon name={icon} className="h-4 w-4 text-subtle" /></div>
       <p className="num mt-1 text-2xl font-bold">{format(value)}</p>
-      <p className={cx('mt-0.5 text-[11px] text-subtle')}>{diff === 0 ? 'Same as previous period' : `${diff > 0 ? '↑' : '↓'} ${format(Math.abs(diff))} vs previous period`}</p>
+      <p className={cx('mt-0.5 text-[11px] text-subtle')}>{diff === 0 ? t('Same as previous period') : t('{arrow} {v} vs previous period', { arrow: diff > 0 ? '↑' : '↓', v: format(Math.abs(diff)) })}</p>
     </Card>
   );
 }

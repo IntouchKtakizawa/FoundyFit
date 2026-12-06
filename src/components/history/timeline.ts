@@ -2,6 +2,7 @@
 // stored: the timeline is derived, so edits and deletes are always reflected.
 // In FoundyFit 2.0 this same event shape becomes the family feed.
 import type { AchievementUnlock, Activity, Challenge, Exercise, LedgerEntry, Purchase, WellnessEntry, Workout } from '@/domain/types';
+import { t } from '@/i18n';
 import { completedOccurrences } from '@/domain/stats';
 import { categoryMeta } from '@/domain/catalog/activities';
 import { ACHIEVEMENT_MAP, RARITY_META } from '@/domain/catalog/achievements';
@@ -10,14 +11,14 @@ import { formatDuration, parseDateKey, timeToMinutes, toDateKey, type DateKey } 
 
 export type EventKind = 'activity' | 'workout' | 'checkin' | 'achievement' | 'level' | 'purchase' | 'challenge';
 
-export const KIND_META: Record<EventKind, { label: string; icon: string; color: string }> = {
-  activity: { label: 'Activities', icon: 'Activity', color: '#F97316' },
-  workout: { label: 'Workouts', icon: 'Dumbbell', color: '#EA580C' },
-  checkin: { label: 'Check-ins', icon: 'HeartPulse', color: '#EC4899' },
-  achievement: { label: 'Achievements', icon: 'Award', color: '#6366F1' },
-  level: { label: 'Level ups', icon: 'TrendingUp', color: '#8B5CF6' },
-  purchase: { label: 'Rewards & shop', icon: 'ShoppingBag', color: '#EAB308' },
-  challenge: { label: 'Challenges', icon: 'Flag', color: '#22C55E' },
+export const KIND_META: Record<EventKind, { label: string; one: string; icon: string; color: string }> = {
+  activity: { label: 'Activities', one: 'Activity', icon: 'Activity', color: '#F97316' },
+  workout: { label: 'Workouts', one: 'Workout', icon: 'Dumbbell', color: '#EA580C' },
+  checkin: { label: 'Check-ins', one: 'Check-in', icon: 'HeartPulse', color: '#EC4899' },
+  achievement: { label: 'Achievements', one: 'Achievement', icon: 'Award', color: '#6366F1' },
+  level: { label: 'Level ups', one: 'Level up', icon: 'TrendingUp', color: '#8B5CF6' },
+  purchase: { label: 'Rewards & shop', one: 'Reward', icon: 'ShoppingBag', color: '#EAB308' },
+  challenge: { label: 'Challenges', one: 'Challenge', icon: 'Flag', color: '#22C55E' },
 };
 
 export type TimelineAction =
@@ -63,13 +64,13 @@ export function buildTimeline(src: TimelineSources): TimelineEvent[] {
     if (!a) continue;
     if (a.workoutId && workoutIds.has(a.workoutId)) continue;
     const meta = categoryMeta(c.category);
-    const parts = [meta.label];
+    const parts = [t(meta.label)];
     if (c.durationMin) parts.push(formatDuration(c.durationMin));
     if (c.distanceKm) parts.push(`${Math.round(c.distanceKm * 100) / 100} km`);
     if (a.notes?.trim()) parts.push(`“${a.notes.trim()}”`);
     out.push({
       id: `act:${c.activityId}:${c.date}`, kind: 'activity', date: c.date, at: atOnDate(c.date, timeToMinutes(c.startTime) ?? 12 * 60),
-      title: c.category === 'rest' ? `Rest day: ${c.name}` : c.name, detail: parts.join(' · '), icon: meta.icon, color: a.color ?? meta.color,
+      title: c.category === 'rest' ? t('Rest day: {name}', { name: c.name }) : c.name, detail: parts.join(' · '), icon: meta.icon, color: a.color ?? meta.color,
       action: { type: 'editActivity', activity: a, date: c.date },
     });
   }
@@ -80,11 +81,11 @@ export function buildTimeline(src: TimelineSources): TimelineEvent[] {
     const used = w.exercises.filter((e) => e.sets.some((s) => s.completed));
     const sets = used.reduce((s, e) => s + e.sets.filter((x) => x.completed).length, 0);
     const minutes = w.endedAt ? Math.max(1, Math.round((w.endedAt - w.startedAt) / 60000)) : 0;
-    const names = used.slice(0, 3).map((e) => exName.get(e.exerciseId) ?? 'Exercise');
-    const more = used.length > 3 ? ` +${used.length - 3} more` : '';
+    const names = used.slice(0, 3).map((e) => t(exName.get(e.exerciseId) ?? 'Exercise'));
+    const more = used.length > 3 ? ` ${t('+{n} more', { n: used.length - 3 })}` : '';
     out.push({
       id: `wo:${w.id}`, kind: 'workout', date: w.date, at: w.endedAt ?? w.startedAt,
-      title: w.name, detail: [`${used.length} exercise${used.length === 1 ? '' : 's'}`, `${sets} set${sets === 1 ? '' : 's'}`, minutes ? formatDuration(minutes) : '', names.length ? names.join(', ') + more : ''].filter(Boolean).join(' · '),
+      title: w.name, detail: [used.length === 1 ? t('1 exercise') : t('{n} exercises', { n: used.length }), sets === 1 ? t('1 set') : t('{n} sets', { n: sets }), minutes ? formatDuration(minutes) : '', names.length ? names.join(', ') + more : ''].filter(Boolean).join(' · '),
       icon: 'Dumbbell', color: KIND_META.workout.color, action: { type: 'link', to: '/workouts', label: 'Open workouts' },
     });
   }
@@ -92,16 +93,16 @@ export function buildTimeline(src: TimelineSources): TimelineEvent[] {
   // Wellness check-ins.
   for (const w of src.wellness) {
     const parts: string[] = [];
-    if (w.isRestDay) parts.push('Rest day');
-    if (w.sleepHours !== undefined) parts.push(`${w.sleepHours} h sleep`);
-    if (w.mood !== undefined) parts.push(`mood ${w.mood}/5`);
-    if (w.energy !== undefined) parts.push(`energy ${w.energy}/5`);
-    if (w.hydrationGlasses !== undefined) parts.push(`${w.hydrationGlasses} glasses of water`);
+    if (w.isRestDay) parts.push(t('Rest day'));
+    if (w.sleepHours !== undefined) parts.push(t('{n} h sleep', { n: w.sleepHours }));
+    if (w.mood !== undefined) parts.push(t('mood {n}/5', { n: w.mood }));
+    if (w.energy !== undefined) parts.push(t('energy {n}/5', { n: w.energy }));
+    if (w.hydrationGlasses !== undefined) parts.push(t('{n} glasses of water', { n: w.hydrationGlasses }));
     if (w.notes?.trim()) parts.push(`“${w.notes.trim()}”`);
     const sameDay = dayOf(w.createdAt) === w.date;
     out.push({
       id: `well:${w.id}`, kind: 'checkin', date: w.date, at: sameDay ? w.createdAt : atOnDate(w.date, 20 * 60),
-      title: 'Wellness check-in', detail: parts.join(' · ') || 'Checked in', icon: 'HeartPulse', color: KIND_META.checkin.color,
+      title: t('Wellness check-in'), detail: parts.join(' · ') || t('Checked in'), icon: 'HeartPulse', color: KIND_META.checkin.color,
       action: { type: 'link', to: `/wellness?date=${w.date}`, label: 'Edit check-in' },
     });
   }
@@ -113,7 +114,7 @@ export function buildTimeline(src: TimelineSources): TimelineEvent[] {
     const rarity = RARITY_META[def.rarity];
     out.push({
       id: `ach:${u.id}`, kind: 'achievement', date: dayOf(u.unlockedAt), at: u.unlockedAt,
-      title: `Achievement unlocked: ${def.name}`, detail: def.description, icon: def.icon, color: rarity.color, badge: rarity.label,
+      title: t('Achievement unlocked: {name}', { name: t(def.name) }), detail: t(def.description), icon: def.icon, color: rarity.color, badge: t(rarity.label),
       action: { type: 'link', to: '/achievements', label: 'View achievements' },
     });
   }
@@ -128,7 +129,7 @@ export function buildTimeline(src: TimelineSources): TimelineEvent[] {
       const title = LEVEL_TITLES.find((t) => t.level === l);
       out.push({
         id: `lvl:${l}`, kind: 'level', date: e.dateKey, at: e.createdAt + 1,
-        title: `Reached level ${l}`, detail: title ? `New title unlocked: ${title.name}` : `${total.toLocaleString()} XP earned so far`,
+        title: t('Reached level {n}', { n: l }), detail: title ? t('New title unlocked: {title}', { title: t(title.name) }) : t('{n} XP earned so far', { n: total.toLocaleString() }),
         icon: 'TrendingUp', color: KIND_META.level.color,
       });
     }
@@ -140,7 +141,7 @@ export function buildTimeline(src: TimelineSources): TimelineEvent[] {
     const personal = p.itemId.startsWith('reward:');
     out.push({
       id: `buy:${p.id}`, kind: 'purchase', date: dayOf(p.createdAt), at: p.createdAt,
-      title: personal ? `Redeemed: ${p.label}` : `Unlocked ${p.label}`, detail: `${p.price.toLocaleString()} FoundyCoins`,
+      title: personal ? t('Redeemed: {name}', { name: p.label }) : t('Unlocked {name}', { name: t(p.label) }), detail: t('{n} FoundyCoins', { n: p.price.toLocaleString() }),
       icon: personal ? 'Gift' : 'ShoppingBag', color: KIND_META.purchase.color,
       action: { type: 'link', to: personal ? '/rewards' : '/mascot', label: personal ? 'Open rewards' : 'Open mascot' },
     });
@@ -151,8 +152,8 @@ export function buildTimeline(src: TimelineSources): TimelineEvent[] {
     if (c.status !== 'completed' || !c.completedAt) continue;
     out.push({
       id: `ch:${c.id}`, kind: 'challenge', date: dayOf(c.completedAt), at: c.completedAt,
-      title: `Challenge complete: ${c.title}`, detail: `${c.description} · +${c.rewardXp} XP, +${c.rewardCoins} coins`,
-      icon: c.icon || 'Flag', color: KIND_META.challenge.color, badge: c.period === 'custom' ? 'Custom' : c.period[0].toUpperCase() + c.period.slice(1),
+      title: t('Challenge complete: {title}', { title: t(c.title) }), detail: `${t(c.description)} · ${t('+{xp} XP, +{coins} coins', { xp: c.rewardXp, coins: c.rewardCoins })}`,
+      icon: c.icon || 'Flag', color: KIND_META.challenge.color, badge: t(c.period === 'custom' ? 'Custom' : c.period[0].toUpperCase() + c.period.slice(1)),
       action: { type: 'link', to: '/challenges', label: 'View challenges' },
     });
   }

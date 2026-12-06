@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { useId, type ReactNode, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { cx } from './primitives';
 import { Icon } from './Icon';
@@ -64,11 +65,11 @@ export function NumberInput({ label, value, onChange, min, max, step = 1, suffix
 export function Stepper({ value, onChange, min = 0, max = 999, step = 1, label, suffix }: { value: number; onChange: (v: number) => void; min?: number; max?: number; step?: number; label: string; suffix?: string }) {
   return (
     <div className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface p-1" role="group" aria-label={label}>
-      <button type="button" className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-sunken hover:text-fg disabled:opacity-40 coarse:h-10 coarse:w-10" onClick={() => onChange(Math.max(min, value - step))} disabled={value <= min} aria-label={`Decrease ${label}`}>
+      <button type="button" className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-sunken hover:text-fg disabled:opacity-40 coarse:h-10 coarse:w-10" onClick={() => onChange(Math.max(min, value - step))} disabled={value <= min} aria-label={t('Decrease {label}', { label })}>
         <Icon name="Minus" className="h-4 w-4" />
       </button>
       <span className="num min-w-[3.5rem] text-center text-sm font-semibold" aria-live="polite">{value}{suffix ? ` ${suffix}` : ''}</span>
-      <button type="button" className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-sunken hover:text-fg disabled:opacity-40 coarse:h-10 coarse:w-10" onClick={() => onChange(Math.min(max, value + step))} disabled={value >= max} aria-label={`Increase ${label}`}>
+      <button type="button" className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-sunken hover:text-fg disabled:opacity-40 coarse:h-10 coarse:w-10" onClick={() => onChange(Math.min(max, value + step))} disabled={value >= max} aria-label={t('Increase {label}', { label })}>
         <Icon name="Plus" className="h-4 w-4" />
       </button>
     </div>
@@ -121,7 +122,7 @@ export function Scale5({ value, onChange, label, faces, lowLabel, highLabel }: {
           const on = value === v;
           return (
             <button
-              key={v} type="button" aria-pressed={on} aria-label={`${label}: ${v} of 5`} onClick={() => onChange(on ? undefined : v)}
+              key={v} type="button" aria-pressed={on} aria-label={t('{label}: {v} of 5', { label, v })} onClick={() => onChange(on ? undefined : v)}
               className={cx('flex h-12 items-center justify-center rounded-xl border text-xl transition active:scale-95', on ? 'border-brand bg-brand-soft' : 'border-border bg-surface hover:border-fg/20')}
             >
               <span className={cx('transition', !on && value !== undefined && 'opacity-50 grayscale')}>{f}</span>

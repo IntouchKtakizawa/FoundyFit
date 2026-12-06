@@ -12,7 +12,8 @@ import { displayDistance, displayWeight, distanceUnit, storeDistance, storeWeigh
 import { EQUIPMENT_LABELS } from '@/domain/catalog/exercises';
 import { ExercisePicker } from './ExercisePicker';
 import { ClockInput } from './ClockInput';
-import { UNKNOWN_EXERCISE, lastPerformance, summarizeSets, useAllExercises } from './utils';
+import { UNKNOWN_EXERCISE, exName, lastPerformance, summarizeSets, useAllExercises } from './utils';
+import { t } from '@/i18n';
 
 const REST_PRESETS = [30, 60, 90, 120];
 
@@ -68,8 +69,8 @@ export function ActiveSession({ workout }: { workout: Workout }) {
   useEffect(() => {
     if (rest && restLeft === 0) {
       try { navigator.vibrate?.(200); } catch { /* unsupported */ }
-      const t = setTimeout(() => setRest(null), 4000);
-      return () => clearTimeout(t);
+      const tm = setTimeout(() => setRest(null), 4000);
+      return () => clearTimeout(tm);
     }
   }, [rest, restLeft]);
 
@@ -79,29 +80,29 @@ export function ActiveSession({ workout }: { workout: Workout }) {
   };
 
   return (
-    <section className="card overflow-hidden" aria-label="Workout in progress">
+    <section className="card overflow-hidden" aria-label={t('Workout in progress')}>
       <div className="border-b border-border bg-brand-soft/40 p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <p className="eyebrow flex items-center gap-1.5"><span className="h-2 w-2 animate-pulse rounded-full bg-go" />Workout in progress</p>
+            <p className="eyebrow flex items-center gap-1.5"><span className="h-2 w-2 animate-pulse rounded-full bg-go" />{t('Workout in progress')}</p>
             <input
               className="mt-1 w-full rounded-lg bg-transparent font-display text-2xl font-bold outline-none focus:bg-surface/70 focus:px-2"
-              value={w.name} maxLength={60} aria-label="Workout name"
+              value={w.name === 'Workout' ? t('Workout') : w.name} maxLength={60} aria-label={t('Workout name')}
               onChange={(e) => update((cur) => ({ ...cur, name: e.target.value }))}
             />
           </div>
           <div className="text-right">
-            <p className="num text-3xl font-bold" aria-label="Elapsed time">{formatClock(elapsed)}</p>
-            <p className="text-xs text-subtle">{doneSets}/{allSets.length} sets done</p>
+            <p className="num text-3xl font-bold" aria-label={t('Elapsed time')}>{formatClock(elapsed)}</p>
+            <p className="text-xs text-subtle">{t('{done}/{total} sets done', { done: doneSets, total: allSets.length })}</p>
           </div>
         </div>
-        <ProgressBar className="mt-3" value={doneSets} max={Math.max(1, allSets.length)} tone="go" label="Sets completed" />
+        <ProgressBar className="mt-3" value={doneSets} max={Math.max(1, allSets.length)} tone="go" label={t('Sets completed')} />
       </div>
 
       <div className="space-y-4 p-4 sm:p-5">
         {!w.exercises.length && (
           <div className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted">
-            Add your first exercise to start logging sets.
+            {t('Add your first exercise to start logging sets.')}
           </div>
         )}
         {w.exercises.map((we, idx) => (
@@ -118,20 +119,20 @@ export function ActiveSession({ workout }: { workout: Workout }) {
             onToggle={(s) => toggleSet(we.id, s)}
           />
         ))}
-        <Button variant="soft" icon="Plus" className="w-full" onClick={() => setPicker(true)}>Add exercise</Button>
+        <Button variant="soft" icon="Plus" className="w-full" onClick={() => setPicker(true)}>{t('Add exercise')}</Button>
 
         <details className="rounded-2xl border border-border bg-bg p-4">
-          <summary className="cursor-pointer text-sm font-semibold">Workout notes & effort</summary>
+          <summary className="cursor-pointer text-sm font-semibold">{t('Workout notes & effort')}</summary>
           <div className="mt-3 space-y-3">
-            <TextArea label="Notes" value={w.notes ?? ''} maxLength={1000} onChange={(e) => update((cur) => ({ ...cur, notes: e.target.value }))} placeholder="How did it feel? Anything to remember next time?" />
-            <RpePicker label="Overall perceived effort (optional)" value={w.rpe} onChange={(rpe) => update((cur) => ({ ...cur, rpe }))} />
+            <TextArea label={t('Notes')} value={w.notes ?? ''} maxLength={1000} onChange={(e) => update((cur) => ({ ...cur, notes: e.target.value }))} placeholder={t('How did it feel? Anything to remember next time?')} />
+            <RpePicker label={t('Overall perceived effort (optional)')} value={w.rpe} onChange={(rpe) => update((cur) => ({ ...cur, rpe }))} />
           </div>
         </details>
 
         <div className="flex flex-wrap gap-2">
-          <Button variant="ghost" icon="Trash2" className="text-danger" onClick={() => setDiscardOpen(true)}>Discard</Button>
+          <Button variant="ghost" icon="Trash2" className="text-danger" onClick={() => setDiscardOpen(true)}>{t('Discard')}</Button>
           <div className="flex-1" />
-          <Button variant="go" size="lg" icon="Check" onClick={async () => { await flush(); setFinishOpen(true); }}>Finish workout</Button>
+          <Button variant="go" size="lg" icon="Check" onClick={async () => { await flush(); setFinishOpen(true); }}>{t('Finish workout')}</Button>
         </div>
       </div>
 
@@ -147,29 +148,29 @@ export function ActiveSession({ workout }: { workout: Workout }) {
         })],
       }))} />
 
-      <Modal open={finishOpen} onClose={() => setFinishOpen(false)} title="Finish workout?" size="sm" footer={
+      <Modal open={finishOpen} onClose={() => setFinishOpen(false)} title={t('Finish workout?')} size="sm" footer={
         <>
-          {doneSets === 0 && <Button variant="ghost" icon="Trash2" className="mr-auto text-danger" onClick={() => { setFinishOpen(false); setDiscardOpen(true); }}>Discard instead</Button>}
-          <Button variant="secondary" onClick={() => setFinishOpen(false)}>Keep going</Button>
+          {doneSets === 0 && <Button variant="ghost" icon="Trash2" className="mr-auto text-danger" onClick={() => { setFinishOpen(false); setDiscardOpen(true); }}>{t('Discard instead')}</Button>}
+          <Button variant="secondary" onClick={() => setFinishOpen(false)}>{t('Keep going')}</Button>
           <Button variant="go" icon="Check" loading={busy} disabled={doneSets === 0} onClick={async () => {
             setBusy(true);
             try { await flush(); await finishWorkout(latest.current); setFinishOpen(false); } finally { setBusy(false); }
-          }}>Finish</Button>
+          }}>{t('Finish')}</Button>
         </>
       }>
         <div className="grid grid-cols-3 gap-2 text-center">
-          <Stat label="Duration" value={formatClock(elapsed)} />
-          <Stat label="Sets done" value={`${doneSets}`} />
-          <Stat label="Exercises" value={`${w.exercises.length}`} />
+          <Stat label={t('Duration')} value={formatClock(elapsed)} />
+          <Stat label={t('Sets done')} value={`${doneSets}`} />
+          <Stat label={t('Exercises')} value={`${w.exercises.length}`} />
         </div>
-        {doneSets === 0 && <p className="mt-3 rounded-xl bg-brand-soft p-3 text-sm text-brand-strong">No sets are ticked yet. Tick the sets you completed to finish, or discard this session.</p>}
-        {doneSets > 0 && doneSets < allSets.length && <p className="mt-3 text-sm text-muted">{allSets.length - doneSets} set(s) aren’t ticked. That’s fine. Only completed sets count toward your history.</p>}
-        <p className="mt-3 rounded-xl bg-go-soft p-3 text-sm text-go-ink">Nice work. Remember to rest, hydrate and give muscles time to recover between similar sessions.</p>
+        {doneSets === 0 && <p className="mt-3 rounded-xl bg-brand-soft p-3 text-sm text-brand-strong">{t('No sets are ticked yet. Tick the sets you completed to finish, or discard this session.')}</p>}
+        {doneSets > 0 && doneSets < allSets.length && <p className="mt-3 text-sm text-muted">{t('{n} set(s) aren’t ticked. That’s fine. Only completed sets count toward your history.', { n: allSets.length - doneSets })}</p>}
+        <p className="mt-3 rounded-xl bg-go-soft p-3 text-sm text-go-ink">{t('Nice work. Remember to rest, hydrate and give muscles time to recover between similar sessions.')}</p>
       </Modal>
 
       <ConfirmDialog
-        open={discardOpen} onClose={() => setDiscardOpen(false)} title="Discard this workout?" confirmLabel="Discard"
-        body="The sets you logged in this session will be deleted. This can’t be undone."
+        open={discardOpen} onClose={() => setDiscardOpen(false)} title={t('Discard this workout?')} confirmLabel={t('Discard')}
+        body={t('The sets you logged in this session will be deleted. This can’t be undone.')}
         onConfirm={async () => { if (timer.current) clearTimeout(timer.current); timer.current = undefined; await discardWorkout(w.id); }}
       />
 
@@ -184,19 +185,19 @@ export function ActiveSession({ workout }: { workout: Workout }) {
               <>
                 <span className="grid h-9 w-9 place-items-center rounded-xl bg-iris-soft text-iris-ink"><Icon name="Timer" className="h-4 w-4" /></span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs text-subtle">{restLeft ? 'Rest' : 'Rest complete'}</p>
-                  <p className="num text-xl font-bold">{restLeft ? formatClock(restLeft) : 'Ready when you are'}</p>
+                  <p className="text-xs text-subtle">{restLeft ? t('Rest') : t('Rest complete')}</p>
+                  <p className="num text-xl font-bold">{restLeft ? formatClock(restLeft) : t('Ready when you are')}</p>
                 </div>
-                {restLeft > 0 && <Button size="sm" variant="secondary" onClick={() => setRest({ ...rest, endsAt: rest.endsAt + 15000, total: rest.total + 15 })}>+15s</Button>}
-                <Button size="sm" variant="ghost" onClick={() => setRest(null)}>{restLeft ? 'Skip' : 'Close'}</Button>
+                {restLeft > 0 && <Button size="sm" variant="secondary" onClick={() => setRest({ ...rest, endsAt: rest.endsAt + 15000, total: rest.total + 15 })}>{t('+15s')}</Button>}
+                <Button size="sm" variant="ghost" onClick={() => setRest(null)}>{restLeft ? t('Skip') : t('Close')}</Button>
               </>
             ) : (
               <>
-                <span className="px-1 text-sm font-semibold">Rest?</span>
+                <span className="px-1 text-sm font-semibold">{t('Rest?')}</span>
                 {REST_PRESETS.map((s) => (
-                  <Button key={s} size="sm" variant="soft" onClick={() => { setRest({ endsAt: Date.now() + s * 1000, total: s }); setRestOffer(false); }}>{s < 60 ? `${s}s` : `${s / 60} min`}</Button>
+                  <Button key={s} size="sm" variant="soft" onClick={() => { setRest({ endsAt: Date.now() + s * 1000, total: s }); setRestOffer(false); }}>{s < 60 ? t('{n}s', { n: s }) : t('{n} min', { n: s / 60 })}</Button>
                 ))}
-                <Button size="icon" variant="ghost" icon="X" aria-label="No rest timer" onClick={() => setRestOffer(false)} />
+                <Button size="icon" variant="ghost" icon="X" aria-label={t('No rest timer')} onClick={() => setRestOffer(false)} />
               </>
             )}
           </motion.div>
@@ -220,7 +221,7 @@ export function RpePicker({ value, onChange, label }: { value?: number; onChange
             className={cx('h-8 w-8 rounded-lg border text-xs font-semibold', value === v ? 'border-brand bg-brand text-white' : 'border-border bg-surface text-muted hover:text-fg')}>{v}</button>
         ))}
       </div>
-      <p className="mt-1 text-[11px] text-subtle">1 = very easy, 10 = very hard. Just a note for yourself.</p>
+      <p className="mt-1 text-[11px] text-subtle">{t('1 = very easy, 10 = very hard. Just a note for yourself.')}</p>
     </div>
   );
 }
@@ -231,74 +232,74 @@ function ExerciseBlock({ we, ex, units, last, first, lastIdx, onMove, onRemove, 
   onAddSet: () => void; onRemoveSet: (id: string) => void; onSet: (id: string, p: Partial<ExerciseSet>) => void; onToggle: (s: ExerciseSet) => void;
 }) {
   const [showNotes, setShowNotes] = useState(!!we.notes);
-  const t = ex.tracking;
+  const tr = ex.tracking;
   const head = 'px-1 text-[11px] font-semibold uppercase tracking-wide text-subtle';
-  const cols = t === 'weight_reps' || t === 'distance_duration' ? 'grid-cols-[2rem_1fr_1fr_3.25rem_2.5rem_2rem]' : 'grid-cols-[2rem_1fr_3.25rem_2.5rem_2rem]';
+  const cols = tr === 'weight_reps' || tr === 'distance_duration' ? 'grid-cols-[2rem_1fr_1fr_3.25rem_2.5rem_2rem]' : 'grid-cols-[2rem_1fr_3.25rem_2.5rem_2rem]';
   return (
     <article className="rounded-2xl border border-border bg-surface p-3 sm:p-4">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-display text-base font-semibold">{ex.name}</h3>
+          <h3 className="truncate font-display text-base font-semibold">{exName(ex)}</h3>
           <p className="text-xs text-subtle">
-            {EQUIPMENT_LABELS[ex.equipment]}
-            {last && <> · Last time: <span className="text-muted">{summarizeSets(last.sets, t, units)}</span></>}
+            {t(EQUIPMENT_LABELS[ex.equipment])}
+            {last && <> · {t('Last time:')} <span className="text-muted">{summarizeSets(last.sets, tr, units)}</span></>}
           </p>
         </div>
-        <Button size="icon" variant="ghost" icon="StickyNote" aria-label="Exercise notes" aria-pressed={showNotes} onClick={() => setShowNotes((v) => !v)} />
-        <Button size="icon" variant="ghost" aria-label="Move up" disabled={first} onClick={() => onMove(-1)}><Icon name="ChevronRight" className="h-4 w-4 -rotate-90" /></Button>
-        <Button size="icon" variant="ghost" aria-label="Move down" disabled={lastIdx} onClick={() => onMove(1)}><Icon name="ChevronRight" className="h-4 w-4 rotate-90" /></Button>
-        <Button size="icon" variant="ghost" icon="Trash2" aria-label={`Remove ${ex.name}`} onClick={onRemove} />
+        <Button size="icon" variant="ghost" icon="StickyNote" aria-label={t('Exercise notes')} aria-pressed={showNotes} onClick={() => setShowNotes((v) => !v)} />
+        <Button size="icon" variant="ghost" aria-label={t('Move up')} disabled={first} onClick={() => onMove(-1)}><Icon name="ChevronRight" className="h-4 w-4 -rotate-90" /></Button>
+        <Button size="icon" variant="ghost" aria-label={t('Move down')} disabled={lastIdx} onClick={() => onMove(1)}><Icon name="ChevronRight" className="h-4 w-4 rotate-90" /></Button>
+        <Button size="icon" variant="ghost" icon="Trash2" aria-label={t('Remove {name}', { name: exName(ex) })} onClick={onRemove} />
       </div>
-      {ex.tip && <p className="mt-1 flex items-start gap-1.5 text-xs text-muted"><Icon name="Lightbulb" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />{ex.tip}</p>}
+      {ex.tip && <p className="mt-1 flex items-start gap-1.5 text-xs text-muted"><Icon name="Lightbulb" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />{ex.custom ? ex.tip : t(ex.tip)}</p>}
       {showNotes && (
-        <textarea className="input mt-2 text-sm" rows={2} placeholder="Notes for this exercise" value={we.notes ?? ''} maxLength={500} onChange={(e) => onNotes(e.target.value)} aria-label={`${ex.name} notes`} />
+        <textarea className="input mt-2 text-sm" rows={2} placeholder={t('Notes for this exercise')} value={we.notes ?? ''} maxLength={500} onChange={(e) => onNotes(e.target.value)} aria-label={t('{name} notes', { name: exName(ex) })} />
       )}
 
       <div className="mt-3 space-y-1.5">
         <div className={cx('grid items-center gap-1.5', cols)}>
-          <span className={head}>Set</span>
-          {t === 'weight_reps' && <><span className={head}>{weightUnit(units)}</span><span className={head}>Reps</span></>}
-          {t === 'reps' && <span className={head}>Reps</span>}
-          {t === 'duration' && <span className={head}>Time</span>}
-          {t === 'distance_duration' && <><span className={head}>{distanceUnit(units)}</span><span className={head}>Time</span></>}
+          <span className={head}>{t('Set')}</span>
+          {tr === 'weight_reps' && <><span className={head}>{weightUnit(units)}</span><span className={head}>{t('Reps')}</span></>}
+          {tr === 'reps' && <span className={head}>{t('Reps')}</span>}
+          {tr === 'duration' && <span className={head}>{t('Time')}</span>}
+          {tr === 'distance_duration' && <><span className={head}>{distanceUnit(units)}</span><span className={head}>{t('Time')}</span></>}
           <span className={head}>RPE</span>
-          <span className={cx(head, 'text-center')}>Done</span>
+          <span className={cx(head, 'text-center')}>{t('Done')}</span>
           <span />
         </div>
         {we.sets.map((s, i) => (
           <div key={s.id} className={cx('grid items-center gap-1.5 rounded-xl', cols, s.completed && 'bg-go-soft/60')}>
             <span className="num pl-2 text-sm font-semibold text-muted">{i + 1}</span>
-            {t === 'weight_reps' && (
+            {tr === 'weight_reps' && (
               <>
                 <NumberInput value={displayWeight(s.weightKg, units)} onChange={(v) => onSet(s.id, { weightKg: storeWeight(v, units) })} min={0} max={1000} step={0.5} placeholder="0" />
                 <NumberInput value={s.reps} onChange={(v) => onSet(s.id, { reps: v === undefined ? undefined : Math.round(v) })} min={0} max={500} placeholder="0" />
               </>
             )}
-            {t === 'reps' && <NumberInput value={s.reps} onChange={(v) => onSet(s.id, { reps: v === undefined ? undefined : Math.round(v) })} min={0} max={1000} placeholder="0" />}
-            {t === 'duration' && <ClockInput value={s.durationSec} onChange={(v) => onSet(s.id, { durationSec: v })} label={`Set ${i + 1} time`} />}
-            {t === 'distance_duration' && (
+            {tr === 'reps' && <NumberInput value={s.reps} onChange={(v) => onSet(s.id, { reps: v === undefined ? undefined : Math.round(v) })} min={0} max={1000} placeholder="0" />}
+            {tr === 'duration' && <ClockInput value={s.durationSec} onChange={(v) => onSet(s.id, { durationSec: v })} label={t('Set {n} time', { n: i + 1 })} />}
+            {tr === 'distance_duration' && (
               <>
                 <NumberInput value={displayDistance(s.distanceKm, units)} onChange={(v) => onSet(s.id, { distanceKm: storeDistance(v, units) })} min={0} max={500} step={0.1} placeholder="0" />
-                <ClockInput value={s.durationSec} onChange={(v) => onSet(s.id, { durationSec: v })} label={`Set ${i + 1} time`} />
+                <ClockInput value={s.durationSec} onChange={(v) => onSet(s.id, { durationSec: v })} label={t('Set {n} time', { n: i + 1 })} />
               </>
             )}
-            <select className="input px-1 py-2 text-center text-xs" value={s.rpe ?? ''} onChange={(e) => onSet(s.id, { rpe: e.target.value ? Number(e.target.value) : undefined })} aria-label={`Set ${i + 1} perceived effort`}>
+            <select className="input px-1 py-2 text-center text-xs" value={s.rpe ?? ''} onChange={(e) => onSet(s.id, { rpe: e.target.value ? Number(e.target.value) : undefined })} aria-label={t('Set {n} perceived effort', { n: i + 1 })}>
               <option value="">–</option>
               {Array.from({ length: 10 }, (_, k) => k + 1).map((v) => <option key={v} value={v}>{v}</option>)}
             </select>
-            <button type="button" role="checkbox" aria-checked={s.completed} aria-label={`Mark set ${i + 1} complete`} onClick={() => onToggle(s)}
+            <button type="button" role="checkbox" aria-checked={s.completed} aria-label={t('Mark set {n} complete', { n: i + 1 })} onClick={() => onToggle(s)}
               className={cx('mx-auto grid h-9 w-9 place-items-center rounded-xl border-2 transition active:scale-90', s.completed ? 'border-go bg-go text-white' : 'border-border text-transparent hover:border-go')}>
               <Icon name="Check" className="h-5 w-5" />
             </button>
-            <button type="button" className="grid h-8 w-8 place-items-center rounded-lg text-subtle hover:bg-sunken hover:text-danger" aria-label={`Remove set ${i + 1}`} onClick={() => onRemoveSet(s.id)}>
+            <button type="button" className="grid h-8 w-8 place-items-center rounded-lg text-subtle hover:bg-sunken hover:text-danger" aria-label={t('Remove set {n}', { n: i + 1 })} onClick={() => onRemoveSet(s.id)}>
               <Icon name="X" className="h-4 w-4" />
             </button>
           </div>
         ))}
       </div>
       <div className="mt-2 flex items-center gap-2">
-        <Button size="sm" variant="ghost" icon="Plus" onClick={onAddSet}>Add set</Button>
-        {ex.custom && <Badge>Custom</Badge>}
+        <Button size="sm" variant="ghost" icon="Plus" onClick={onAddSet}>{t('Add set')}</Button>
+        {ex.custom && <Badge>{t('Custom')}</Badge>}
       </div>
     </article>
   );

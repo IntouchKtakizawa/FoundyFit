@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { t } from '@/i18n';
 import type { Occurrence } from '@/domain/types';
 import { categoryMeta } from '@/domain/catalog/activities';
 import { Icon } from '@/components/ui/Icon';
@@ -38,7 +39,7 @@ export function MonthView({ gridStart, gridEnd, month, byDate, selected, today, 
   }
 
   return (
-    <div className="card overflow-hidden" role="grid" aria-label={`Calendar for ${formatDate(month + '-01', { month: 'long', year: 'numeric' })}`}>
+    <div className="card overflow-hidden" role="grid" aria-label={t('Calendar for {month}', { month: formatDate(month + '-01', { month: 'long', year: 'numeric' }) })}>
       <div className="grid grid-cols-7 border-b border-border bg-sunken/50" role="row">
         {labels.map((l, i) => <div key={i} role="columnheader" className="py-2 text-center text-[11px] font-semibold uppercase tracking-wide text-subtle">{l}</div>)}
       </div>
@@ -52,7 +53,7 @@ export function MonthView({ gridStart, gridEnd, month, byDate, selected, today, 
           return (
             <div
               key={d} data-day={d} role="gridcell" tabIndex={isSel ? 0 : -1} aria-selected={isSel}
-              aria-label={`${formatDate(d, { weekday: 'long', month: 'long', day: 'numeric' })}${occ.length ? `, ${occ.length} activit${occ.length === 1 ? 'y' : 'ies'}, ${done} done` : ''}`}
+              aria-label={!occ.length ? formatDate(d, { weekday: 'long', month: 'long', day: 'numeric' }) : t(occ.length === 1 ? '{date}, 1 activity, {done} done' : '{date}, {n} activities, {done} done', { date: formatDate(d, { weekday: 'long', month: 'long', day: 'numeric' }), n: occ.length, done })}
               onClick={() => onSelect(d)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(d); } else onKey(e, d); }}
               className={cx('relative min-h-[64px] cursor-pointer border-border p-1 text-left outline-none transition sm:min-h-[104px] sm:p-1.5',
                 i % 7 !== 6 && 'border-r', i < days.length - 7 && 'border-b',
@@ -76,7 +77,7 @@ export function MonthView({ gridStart, gridEnd, month, byDate, selected, today, 
                       key={o.key} type="button" tabIndex={-1} onClick={(e) => { e.stopPropagation(); onEdit(o); }}
                       className="flex w-full items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-left text-[11px] font-medium"
                       style={o.completed ? { background: c, color: '#fff' } : { background: `${c}1f`, color: c }}
-                      aria-label={`Edit ${o.activity.name}`}
+                      aria-label={t('Edit {name}', { name: o.activity.name })}
                     >
                       {o.completed ? <Icon name="Check" className="h-3 w-3 shrink-0" strokeWidth={3} /> : <Icon name={categoryMeta(o.activity.category).icon} className="h-3 w-3 shrink-0" />}
                       <span className="truncate">{o.activity.name}</span>
@@ -84,7 +85,7 @@ export function MonthView({ gridStart, gridEnd, month, byDate, selected, today, 
                     </button>
                   );
                 })}
-                {occ.length > 3 && <p className="px-1.5 text-[10px] font-semibold text-subtle">+{occ.length - 3} more</p>}
+                {occ.length > 3 && <p className="px-1.5 text-[10px] font-semibold text-subtle">{t('+{n} more', { n: occ.length - 3 })}</p>}
               </div>
             </div>
           );
@@ -116,12 +117,12 @@ export function WeekView({ start, byDate, selected, today, onSelect, onEdit }: {
                 return (
                   <div key={o.key} className="flex items-start gap-1.5 rounded-lg border-l-[3px] bg-sunken/60 p-1.5" style={{ borderColor: c }}>
                     <CompleteCheck occ={o} today={today} size="sm" />
-                    <button type="button" onClick={() => onEdit(o)} className="min-w-0 flex-1 text-left" aria-label={`Edit ${o.activity.name}`}>
+                    <button type="button" onClick={() => onEdit(o)} className="min-w-0 flex-1 text-left" aria-label={t('Edit {name}', { name: o.activity.name })}>
                       <span className={cx('flex items-center gap-1 text-xs font-semibold leading-tight', o.completed && 'text-muted line-through decoration-1')}>
                         <span className="truncate">{o.activity.name}</span>
                         {o.activity.recurrence && <Icon name="Repeat" className="h-3 w-3 shrink-0 text-subtle" />}
                       </span>
-                      <span className="block text-[10px] text-subtle">{o.activity.startTime ? formatTime(o.activity.startTime) : 'Anytime'}{o.activity.durationMin ? ` · ${o.activity.durationMin} min` : ''}</span>
+                      <span className="block text-[10px] text-subtle">{o.activity.startTime ? formatTime(o.activity.startTime) : t('Anytime')}{o.activity.durationMin ? ` · ${t('{n} min', { n: o.activity.durationMin })}` : ''}</span>
                     </button>
                   </div>
                 );
@@ -145,10 +146,10 @@ export function DayView({ date, occurrences, today, units, onEdit }: { date: Dat
   const range = Array.from({ length: last - first + 1 }, (_, i) => first + i);
   return (
     <div className="card card-pad">
-      <h2 className="mb-3 text-base font-bold">{relativeDay(date, today)} · {formatDate(date, { weekday: 'long', month: 'long', day: 'numeric' })}</h2>
+      <h2 className="mb-3 text-base font-bold">{t(relativeDay(date, today))} · {formatDate(date, { weekday: 'long', month: 'long', day: 'numeric' })}</h2>
       {untimed.length > 0 && (
         <div className="mb-4">
-          <p className="eyebrow mb-2">Anytime</p>
+          <p className="eyebrow mb-2">{t('Anytime')}</p>
           <div className="space-y-2">{untimed.map((o) => <OccurrenceRow key={o.key} occ={o} today={today} units={units} onEdit={onEdit} />)}</div>
         </div>
       )}
@@ -173,14 +174,14 @@ export function AgendaView({ byDate, from, to, today, units, onEdit, onSelect }:
 }) {
   const dates = [...byDate.keys()].filter((d) => d >= from && d <= to).sort();
   if (!dates.length) {
-    return <div className="card"><EmptyState icon="CalendarRange" title="Nothing in this stretch" body="Plan something fun, or enjoy the open schedule." /></div>;
+    return <div className="card"><EmptyState icon="CalendarRange" title={t('Nothing in this stretch')} body={t('Plan something fun, or enjoy the open schedule.')} /></div>;
   }
   return (
     <div className="space-y-4">
       {dates.map((d) => (
         <section key={d} aria-label={formatDate(d, { weekday: 'long', month: 'long', day: 'numeric' })}>
           <button type="button" onClick={() => onSelect(d)} className={cx('mb-2 flex items-baseline gap-2 text-left', d === today && 'text-brand')}>
-            <span className="text-sm font-bold">{relativeDay(d, today)}</span>
+            <span className="text-sm font-bold">{t(relativeDay(d, today))}</span>
             <span className="text-xs text-subtle">{formatDate(d, { weekday: 'long', month: 'short', day: 'numeric' })}</span>
           </button>
           <div className="space-y-2">{byDate.get(d)!.map((o) => <OccurrenceRow key={o.key} occ={o} today={today} units={units} onEdit={onEdit} />)}</div>

@@ -4,6 +4,12 @@ import { EXERCISES } from '@/domain/catalog/exercises';
 import { useData } from '@/hooks/useData';
 import { displayDistance, displayWeight, distanceUnit, weightUnit, type Units } from '@/lib/units';
 import { formatClock } from '@/lib/date';
+import { t } from '@/i18n';
+
+/** Built-in exercise names are translated; custom names are user content and shown as typed. */
+export const exName = (ex: Pick<Exercise, 'name' | 'custom'>) => (ex.custom ? ex.name : t(ex.name));
+/** The default workout name is translated; names the user typed are not. */
+export const woName = (w: { name: string }) => (w.name === 'Workout' ? t('Workout') : w.name);
 
 /** Built-in library merged with the user's custom exercises. */
 export function useAllExercises(): { list: Exercise[]; map: Map<string, Exercise> } {
@@ -14,7 +20,7 @@ export function useAllExercises(): { list: Exercise[]; map: Map<string, Exercise
   }, [custom]);
 }
 
-export const UNKNOWN_EXERCISE = (id: string): Exercise => ({ id, name: 'Removed exercise', category: 'strength', muscles: [], equipment: 'other', tracking: 'weight_reps' });
+export const UNKNOWN_EXERCISE = (id: string): Exercise => ({ id, name: 'Removed exercise', custom: false, category: 'strength', muscles: [], equipment: 'other', tracking: 'weight_reps' });
 
 export function parseClock(text: string): number | undefined {
   const t = text.trim();
@@ -29,7 +35,7 @@ export function describeSet(s: ExerciseSet, tracking: TrackingType, units: Units
   const w = displayWeight(s.weightKg, units);
   switch (tracking) {
     case 'weight_reps': return `${s.reps ?? 0} × ${w ?? 0} ${weightUnit(units)}`;
-    case 'reps': return `${s.reps ?? 0} reps`;
+    case 'reps': return t('{n} reps', { n: s.reps ?? 0 });
     case 'duration': return formatClock(s.durationSec ?? 0);
     case 'distance_duration': return `${displayDistance(s.distanceKm, units) ?? 0} ${distanceUnit(units)} · ${formatClock(s.durationSec ?? 0)}`;
   }
@@ -38,16 +44,16 @@ export function describeSet(s: ExerciseSet, tracking: TrackingType, units: Units
 /** Compact summary of completed sets, e.g. "3×8 @ 40 kg". */
 export function summarizeSets(sets: ExerciseSet[], tracking: TrackingType, units: Units): string {
   const done = sets.filter((s) => s.completed);
-  if (!done.length) return 'No sets completed';
+  if (!done.length) return t('No sets completed');
   if (tracking === 'weight_reps') {
     const same = done.every((s) => s.reps === done[0].reps && s.weightKg === done[0].weightKg);
     if (same) return `${done.length}×${done[0].reps ?? 0} @ ${displayWeight(done[0].weightKg, units) ?? 0} ${weightUnit(units)}`;
     const top = done.reduce((a, b) => ((b.weightKg ?? 0) > (a.weightKg ?? 0) ? b : a));
-    return `${done.length} sets · top ${displayWeight(top.weightKg, units) ?? 0} ${weightUnit(units)} × ${top.reps ?? 0}`;
+    return t('{sets} sets · top {weight} {unit} × {reps}', { sets: done.length, weight: displayWeight(top.weightKg, units) ?? 0, unit: weightUnit(units), reps: top.reps ?? 0 });
   }
   if (tracking === 'reps') {
     const same = done.every((s) => s.reps === done[0].reps);
-    return same ? `${done.length}×${done[0].reps ?? 0} reps` : `${done.length} sets · ${done.reduce((s, x) => s + (x.reps ?? 0), 0)} reps`;
+    return same ? t('{sets}×{reps} reps', { sets: done.length, reps: done[0].reps ?? 0 }) : t('{sets} sets · {reps} reps', { sets: done.length, reps: done.reduce((s, x) => s + (x.reps ?? 0), 0) });
   }
   if (tracking === 'duration') return `${done.length} × ${formatClock(done[0].durationSec ?? 0)}${done.length > 1 ? '' : ''}`;
   const dist = done.reduce((s, x) => s + (x.distanceKm ?? 0), 0);
@@ -86,10 +92,10 @@ export function exerciseHistory(ex: Exercise, workouts: Workout[]): ExerciseSess
 }
 
 export function metricLabel(tracking: TrackingType, units: Units): string {
-  if (tracking === 'weight_reps') return `Top weight (${weightUnit(units)})`;
-  if (tracking === 'reps') return 'Total reps';
-  if (tracking === 'duration') return 'Total minutes';
-  return `Distance (${distanceUnit(units)})`;
+  if (tracking === 'weight_reps') return t('Top weight ({unit})', { unit: weightUnit(units) });
+  if (tracking === 'reps') return t('Total reps');
+  if (tracking === 'duration') return t('Total minutes');
+  return t('Distance ({unit})', { unit: distanceUnit(units) });
 }
 
 export function workoutStats(w: Workout) {

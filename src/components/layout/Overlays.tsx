@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useRegisterSW } from 'virtual:pwa-register/react';
@@ -15,20 +16,20 @@ export function Toaster() {
   return (
     <div className="pointer-events-none fixed inset-x-0 top-16 z-[60] flex flex-col items-center gap-2 px-4 sm:bottom-6 sm:left-auto sm:right-6 sm:top-auto sm:items-end" aria-live="polite" role="status">
       <AnimatePresence>
-        {toasts.map((t) => (
+        {toasts.map((toastItem) => (
           <motion.div
-            key={t.id} layout initial={{ opacity: 0, y: -12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }}
+            key={toastItem.id} layout initial={{ opacity: 0, y: -12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }}
             className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border border-border bg-elevated p-3 pr-2 shadow-pop"
           >
             <span className={cx('grid h-9 w-9 shrink-0 place-items-center rounded-xl',
-              t.tone === 'xp' ? 'bg-iris-soft text-iris-ink' : t.tone === 'success' ? 'bg-go-soft text-go-ink' : t.tone === 'warn' ? 'bg-brand-soft text-brand-strong' : t.tone === 'danger' ? 'bg-danger/10 text-danger' : 'bg-sunken text-muted')}>
-              <Icon name={t.icon ?? (t.tone === 'danger' ? 'Info' : 'Sparkles')} className="h-4 w-4" />
+              toastItem.tone === 'xp' ? 'bg-iris-soft text-iris-ink' : toastItem.tone === 'success' ? 'bg-go-soft text-go-ink' : toastItem.tone === 'warn' ? 'bg-brand-soft text-brand-strong' : toastItem.tone === 'danger' ? 'bg-danger/10 text-danger' : 'bg-sunken text-muted')}>
+              <Icon name={toastItem.icon ?? (toastItem.tone === 'danger' ? 'Info' : 'Sparkles')} className="h-4 w-4" />
             </span>
             <div className="min-w-0 flex-1 py-0.5">
-              <p className="text-sm font-semibold">{t.title}</p>
-              {t.body && <p className="text-xs text-muted">{t.body}</p>}
+              <p className="text-sm font-semibold">{toastItem.title}</p>
+              {toastItem.body && <p className="text-xs text-muted">{toastItem.body}</p>}
             </div>
-            <button type="button" onClick={() => dismiss(t.id)} className="rounded-lg p-1 text-subtle hover:bg-sunken hover:text-fg" aria-label="Dismiss"><Icon name="X" className="h-4 w-4" /></button>
+            <button type="button" onClick={() => dismiss(toastItem.id)} className="rounded-lg p-1 text-subtle hover:bg-sunken hover:text-fg" aria-label={t('Dismiss')}><Icon name="X" className="h-4 w-4" /></button>
           </motion.div>
         ))}
       </AnimatePresence>
@@ -43,10 +44,10 @@ export function Celebrations() {
   const current = list[0];
   useEffect(() => {
     if (!current) return;
-    const t = setTimeout(() => dismiss(current.id), 5200);
+    const timer = setTimeout(() => dismiss(current.id), 5200);
     const key = (e: KeyboardEvent) => e.key === 'Escape' && dismiss(current.id);
     document.addEventListener('keydown', key);
-    return () => { clearTimeout(t); document.removeEventListener('keydown', key); };
+    return () => { clearTimeout(timer); document.removeEventListener('keydown', key); };
   }, [current, dismiss]);
   const rarity = current?.rarity ? RARITY_META[current.rarity as Rarity] : undefined;
   return (
@@ -64,7 +65,7 @@ export function Celebrations() {
             </div>
             <div className="p-5">
               <p className="eyebrow" style={rarity ? { color: rarity.color } : undefined}>
-                {current.kind === 'achievement' ? `${rarity?.label ?? ''} achievement unlocked` : current.kind === 'level' ? 'Level up' : current.kind === 'challenge' ? 'Challenge complete' : current.kind === 'milestone' ? 'Milestone reached' : current.kind === 'season' ? 'Season reward' : current.kind === 'workout' ? 'Nice work' : 'Enjoy!'}
+                {current.kind === 'achievement' ? t('{rarity} achievement unlocked', { rarity: t(rarity?.label ?? '') }) : current.kind === 'level' ? t('Level up') : current.kind === 'challenge' ? t('Challenge complete') : current.kind === 'milestone' ? t('Milestone reached') : current.kind === 'season' ? t('Season reward') : current.kind === 'workout' ? t('Nice work') : t('Enjoy!')}
               </p>
               <h2 id="celebrate-title" className="mt-1 text-2xl font-extrabold">{current.title}</h2>
               {current.subtitle && <p className="mt-1 text-sm text-muted">{current.subtitle}</p>}
@@ -74,7 +75,7 @@ export function Celebrations() {
                   {!!current.coins && <span className="flex items-center gap-1 rounded-full bg-[#FEF9C3] px-3 py-1 text-sm font-bold text-[#854D0E]"><Icon name="Coins" className="h-4 w-4" />+{current.coins}</span>}
                 </div>
               ) : null}
-              <Button variant="primary" className="mt-5 w-full" onClick={() => dismiss(current.id)} data-autofocus>{list.length > 1 ? `Next (${list.length - 1} more)` : 'Awesome!'}</Button>
+              <Button variant="primary" className="mt-5 w-full" onClick={() => dismiss(current.id)} data-autofocus>{list.length > 1 ? t('Next ({n} more)', { n: list.length - 1 }) : t('Awesome!')}</Button>
             </div>
           </motion.div>
         </motion.div>
@@ -92,16 +93,16 @@ export function UpdatePrompt() {
   });
   useEffect(() => {
     if (!offlineReady) return;
-    useUi.getState().toast({ title: 'Ready to work offline', body: 'FoundyFit is installed on this device.', tone: 'success', icon: 'Check' });
+    useUi.getState().toast({ title: t('Ready to work offline'), body: t('FoundyFit is installed on this device.'), tone: 'success', icon: 'Check' });
     setOfflineReady(false);
   }, [offlineReady, setOfflineReady]);
   if (!needRefresh) return null;
   return (
     <div className="fixed inset-x-3 bottom-24 z-[65] mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-border bg-elevated p-3 shadow-pop lg:bottom-6" role="alert">
       <Icon name="Sparkles" className="h-5 w-5 shrink-0 text-brand" />
-      <p className="flex-1 text-sm"><span className="font-semibold">A new version is ready.</span> Reload to update. Your data stays safe.</p>
-      <Button size="sm" variant="ghost" onClick={() => setNeedRefresh(false)}>Later</Button>
-      <Button size="sm" variant="primary" onClick={() => updateServiceWorker(true)}>Reload</Button>
+      <p className="flex-1 text-sm"><span className="font-semibold">{t('A new version is ready.')}</span>{' '}{t('Reload to update. Your data stays safe.')}</p>
+      <Button size="sm" variant="ghost" onClick={() => setNeedRefresh(false)}>{t('Later')}</Button>
+      <Button size="sm" variant="primary" onClick={() => updateServiceWorker(true)}>{t('Reload')}</Button>
     </div>
   );
 }

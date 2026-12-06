@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 // All calendar logic uses *local* dates. Never derive a day key from
 // toISOString(): for anyone east or west of UTC it lands activities on the
 // wrong day and breaks the daily XP caps.
@@ -102,11 +103,11 @@ export function minutesToTime(min: number): string {
 }
 
 export function formatDuration(minutes: number): string {
-  if (!minutes || minutes < 1) return '0 min';
+  if (!minutes || minutes < 1) return t('{n} min', { n: 0 });
   const h = Math.floor(minutes / 60);
   const m = Math.round(minutes % 60);
-  if (!h) return `${m} min`;
-  return m ? `${h} h ${m} min` : `${h} h`;
+  if (!h) return t('{n} min', { n: m });
+  return m ? t('{h} h {m} min', { h, m }) : t('{h} h', { h });
 }
 
 export function formatClock(totalSeconds: number): string {
